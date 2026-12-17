@@ -24,6 +24,13 @@
         android:title="@string/island_glass_title"
         android:summary="@string/island_glass_summary" />
 
+    <ListPreference
+        android:key="petal_statusbar_layout"
+        android:persistent="false"
+        android:title="@string/statusbar_layout_title"
+        android:entries="@array/statusbar_layout_entries"
+        android:entryValues="@array/statusbar_layout_values" />
+
     <SwitchPreferenceCompat
         android:key="petal_aod_popup_enabled"
         android:persistent="false"
@@ -37,6 +44,13 @@
         android:entries="@array/aod_popup_style_entries"
         android:entryValues="@array/aod_popup_style_values"
         app:dependency="petal_aod_popup_enabled" />
+
+    <ListPreference
+        android:key="petal_charge_anim"
+        android:persistent="false"
+        android:title="@string/charge_anim_title"
+        android:entries="@array/charge_anim_entries"
+        android:entryValues="@array/charge_anim_values" />
 
     <SeekBarPreference
         android:key="island_blur_intensity"

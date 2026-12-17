@@ -1,0 +1,18 @@
+// Standalone Gradle build for PetalCam, used to produce a sideloadable test APK
+// outside the ROM tree. The ROM build still uses Android.bp; nothing here is
+// seen by Soong.
+pluginManagement {
+    repositories {
+        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google[.]android.*'; includeGroupByRegex 'com[.]google[.]testing.*' } }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google[.]android.*'; includeGroupByRegex 'com[.]google[.]testing.*' } }
+        mavenCentral()
+    }
+}
+rootProject.name = "PetalCam"

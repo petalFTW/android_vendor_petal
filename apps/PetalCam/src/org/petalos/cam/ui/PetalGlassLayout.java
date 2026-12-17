@@ -44,7 +44,25 @@ public class PetalGlassLayout extends FrameLayout {
     private long mSpecularStart;
     private long mSpecularDuration = 700L;
 
-    private ViewTreeObserver.OnPreDrawListener mPreDraw;
+
+    // sheen + neon step at a fixed 30 fps instead of every display frame
+    private static final long SHEEN_FRAME_MS = 1000L / 30L;
+    private final Runnable mSheenTick = new Runnable() {
+        @Override
+        public void run() {
+            boolean more = stepEffects();
+            invalidate();
+            if (more) {
+                postDelayed(this, SHEEN_FRAME_MS);
+            }
+        }
+    };
+
+    // frosted backdrop: a blurred slice of the live viewfinder under the tint
+    private final android.graphics.Path mClip = new android.graphics.Path();
+    private final android.graphics.RectF mClipRect = new android.graphics.RectF();
+    private boolean mFrosted = true;
+    private BackdropSampler mSampler;
 
     public PetalGlassLayout(Context context) {
         this(context, null);
@@ -56,34 +74,6 @@ public class PetalGlassLayout extends FrameLayout {
 
     public PetalGlassLayout(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        mPreDraw = () -> {
-            boolean more = false;
-            long now = android.os.SystemClock.uptimeMillis();
-            if (mNeon >= 0f) {
-                float p = (now - mNeonStart) / (float) mNeonDuration;
-                if (p >= 1f) {
-                    mNeon = -1f;
-                    mGlass.setNeonProgress(-1f);
-                } else {
-                    mGlass.setNeonProgress(p);
-                    more = true;
-                }
-            }
-            if (mSpecular >= 0f) {
-                float p = (now - mSpecularStart) / (float) mSpecularDuration;
-                if (p >= 1f) {
-                    mSpecular = -1f;
-                    mGlass.setSpecularProgress(-1f);
-                } else {
-                    mGlass.setSpecularProgress(p);
-                    more = true;
-                }
-            }
-            if (!more && getViewTreeObserver().isAlive()) {
-                getViewTreeObserver().removeOnPreDrawListener(mPreDraw);
-            }
-            return true;
-        };
         mDensity = getResources().getDisplayMetrics().density;
 
         int tint = 0x3D181A22;
@@ -100,6 +90,7 @@ public class PetalGlassLayout extends FrameLayout {
             rimTop = a.getColor(R.styleable.PetalGlassLayout_petalGlassRimTop, rimTop);
             rimBottom = a.getColor(R.styleable.PetalGlassLayout_petalGlassRimBottom, rimBottom);
             grain = a.getInt(R.styleable.PetalGlassLayout_petalGlassGrain, grain);
+            mFrosted = a.getBoolean(R.styleable.PetalGlassLayout_petalFrosted, true);
             a.recycle();
         }
 
@@ -119,6 +110,38 @@ public class PetalGlassLayout extends FrameLayout {
     public void setCornerRadius(float radiusPx) {
         mCornerRadius = radiusPx;
         mGlass.setCornerRadius(radiusPx);
+        rebuildClip(getWidth(), getHeight());
+        invalidate();
+    }
+
+    public void setFrosted(boolean frosted) {
+        mFrosted = frosted;
+        invalidate();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mSampler = BackdropSampler.from(this);
+        if (mSampler != null) {
+            mSampler.register(this);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (mSampler != null) {
+            mSampler.unregister(this);
+            mSampler = null;
+        }
+        super.onDetachedFromWindow();
+    }
+
+    private void rebuildClip(int w, int h) {
+        mClip.reset();
+        mClipRect.set(0, 0, w, h);
+        float r = Math.min(mCornerRadius, Math.min(w, h) / 2f);
+        mClip.addRoundRect(mClipRect, r, r, android.graphics.Path.Direction.CW);
     }
 
     public void setGlassTint(int color) {
@@ -129,11 +152,26 @@ public class PetalGlassLayout extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         mGlass.setBounds(0, 0, w, h);
+        rebuildClip(w, h);
     }
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
         mGlass.setBounds(0, 0, getWidth(), getHeight());
+        if (mFrosted) {
+            if (mSampler == null) {
+                mSampler = BackdropSampler.from(this);
+                if (mSampler != null) {
+                    mSampler.register(this);
+                }
+            }
+            if (mSampler != null) {
+                canvas.save();
+                canvas.clipPath(mClip);
+                mSampler.draw(canvas, this);
+                canvas.restore();
+            }
+        }
         mGlass.draw(canvas);
         super.dispatchDraw(canvas);
     }
@@ -156,12 +194,35 @@ public class PetalGlassLayout extends FrameLayout {
         attachPreDraw();
     }
 
-    private void attachPreDraw() {
-        ViewTreeObserver vto = getViewTreeObserver();
-        if (vto.isAlive()) {
-            vto.removeOnPreDrawListener(mPreDraw);
-            vto.addOnPreDrawListener(mPreDraw);
+    /** Advances the sheen/neon one 30 fps step; true while either still runs. */
+    private boolean stepEffects() {
+        boolean more = false;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (mNeon >= 0f) {
+            float p = (now - mNeonStart) / (float) mNeonDuration;
+            if (p >= 1f) {
+                mNeon = -1f;
+                mGlass.setNeonProgress(-1f);
+            } else {
+                mGlass.setNeonProgress(p);
+                more = true;
+            }
         }
-        invalidate();
+        if (mSpecular >= 0f) {
+            float p = (now - mSpecularStart) / (float) mSpecularDuration;
+            if (p >= 1f) {
+                mSpecular = -1f;
+                mGlass.setSpecularProgress(-1f);
+            } else {
+                mGlass.setSpecularProgress(p);
+                more = true;
+            }
+        }
+        return more;
+    }
+
+    private void attachPreDraw() {
+        removeCallbacks(mSheenTick);
+        post(mSheenTick);
     }
 }

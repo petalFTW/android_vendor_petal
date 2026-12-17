@@ -34,6 +34,33 @@ public final class VideoEncoder implements Closeable {
     public VideoEncoder(CarUi ui, ProjectionSession session, ProjectionSession.VideoConfig config) {
         this.ui = ui; this.session = session; this.config = config;
         worker = new Thread(this::run, "Catback-Video"); worker.start();
+        new Thread(this::watch, "Catback-VideoDog").start();
+    }
+    // interrupts dont touch a thread parked in native post. killing the codec abandons its queue and
+    // wakes RenderThread, which is shared w/ the app window = the black car + grey app on reconnect
+    private void watch() {
+        long stopSeen = 0;
+        while (worker.isAlive()) {
+            android.os.SystemClock.sleep(250);
+            long now = System.nanoTime(), since = postSince;
+            if (stopped) {
+                if (stopSeen == 0) stopSeen = now;
+                else if (now - stopSeen > 750_000_000L) { android.util.Log.w("Catback", "Encoder wont quit, yanking the codec"); free(live); return; }
+            } else if (since != 0 && now - since > 3_000_000_000L) {
+                android.util.Log.w("Catback", "Encoder stuck " + (now - since) / 1_000_000 + " ms in lock/post, car's dead");
+                session.fail(new IOException("Video encoder stalled"));
+                free(live); return;
+            }
+        }
+    }
+    private volatile MediaCodec live;
+    private volatile long postSince;
+    private final java.util.concurrent.atomic.AtomicBoolean freed = new java.util.concurrent.atomic.AtomicBoolean();
+    // once only, watchdog and finally both race for it. never release the Surface here, the stuck post holds its lock
+    private void free(MediaCodec codec) {
+        if (codec == null || !freed.compareAndSet(false, true)) return;
+        try { codec.stop(); } catch (RuntimeException ignored) { }
+        try { codec.release(); } catch (RuntimeException ignored) { }
     }
     private void run() {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY);
@@ -66,10 +93,13 @@ public final class VideoEncoder implements Closeable {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             input = codec.createInputSurface();
             codec.start();
+            live = codec;
             boolean hardware = true;
             Canvas canvas = null;
+            postSince = System.nanoTime();
             try { canvas = input.lockHardwareCanvas(); }
             catch (RuntimeException unsupported) { hardware = false; }
+            postSince = 0;
             if (!hardware) {
                 gl = new GlSurface(input, config.width, config.height);
                 bitmap = Bitmap.createBitmap(config.width, config.height, Bitmap.Config.ARGB_8888);
@@ -77,11 +107,21 @@ public final class VideoEncoder implements Closeable {
             }
             // sending blocks on car flow control, not on the render thread thanks
             final MediaCodec encoder = codec;
+            // keeps emptying the codec till the render loop is out, even after a send fails. quitting early (car off =
+            // "stopped acknowledging media") filled the codec's input queue, parked the render loop in
+            // unlockCanvasAndPost forever and took the process-wide RenderThread with it: next car black, app ui frozen
             drainer = new Thread(() -> {
                 MediaCodec.BufferInfo out = new MediaCodec.BufferInfo();
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
-                try { while (!stopped) drain(encoder, out, 20_000); }
-                catch (Exception error) { if (!stopped) session.fail(error); }
+                boolean failed = false;
+                while (rendering) {
+                    try { drain(encoder, out, 20_000, failed); }
+                    catch (Exception error) {
+                        if (!failed && !stopped) session.fail(error);
+                        failed = true;
+                        android.os.SystemClock.sleep(5); // ignores interrupts, so no spin if the codec keeps throwing
+                    }
+                }
             }, "Catback-VideoSend");
             drainer.start();
             long interval = 1_000_000_000L / config.fps, next = System.nanoTime();
@@ -102,15 +142,17 @@ public final class VideoEncoder implements Closeable {
                     continue;
                 }
                 lastDrawn = frameStart;
-                if (hardware && canvas == null) canvas = input.lockHardwareCanvas();
+                if (hardware && canvas == null) { postSince = System.nanoTime(); canvas = input.lockHardwareCanvas(); postSince = 0; }
                 long t1 = System.nanoTime();
                 if (hardware) supersampler.draw(ui, canvas, config.contentLeft, config.contentTop, config.contentWidth,
                         config.contentHeight, config.layoutWidth, config.layoutHeight, config.compact, config.supersample);
                 else ui.draw(canvas, config.contentLeft, config.contentTop, config.contentWidth, config.contentHeight,
                         config.layoutWidth, config.layoutHeight, config.compact);
                 long t2 = System.nanoTime();
+                postSince = System.nanoTime();
                 if (hardware) { input.unlockCanvasAndPost(canvas); canvas = null; }
                 else gl.draw(bitmap, System.nanoTime());
+                postSince = 0;
                 long t3 = System.nanoTime();
                 long t4 = t3;
                 worstLock = Math.max(worstLock, t1 - frameStart); worstDraw = Math.max(worstDraw, t2 - t1);
@@ -137,27 +179,28 @@ public final class VideoEncoder implements Closeable {
             if (!stopped) session.fail(error);
         } finally {
             stopped = true;
+            rendering = false; // render loop's out, drainer can stop emptying the codec now
             Thread sender = drainer;
-            if (sender != null) { sender.interrupt(); try { sender.join(500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); } }
-            if (codec != null) {
-                try { codec.stop(); } catch (RuntimeException ignored) { }
-                codec.release();
-            }
+            if (sender != null) { sender.interrupt(); try { sender.join(1000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); } }
+            postSince = 0;
+            free(codec);
             if (gl != null) gl.close();
             if (input != null) input.release();
             if (bitmap != null) bitmap.recycle();
         }
     }
     private volatile Thread drainer;
+    private volatile boolean rendering = true;
     private volatile long sendWorstNs;
-    private void drain(MediaCodec codec, MediaCodec.BufferInfo info, long timeoutUs) throws IOException {
+    // discard = session's already dead, just free the buffers so the codec keeps taking input
+    private void drain(MediaCodec codec, MediaCodec.BufferInfo info, long timeoutUs, boolean discard) throws IOException {
         for (int count = 0; count < 20; count++) {
             int index = codec.dequeueOutputBuffer(info, count == 0 ? timeoutUs : 0);
             if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return;
             if (index < 0) continue;
             try {
                 ByteBuffer buffer = codec.getOutputBuffer(index);
-                if (buffer != null && info.size > 0) {
+                if (buffer != null && info.size > 0 && !stopped && !discard) {
                     buffer.position(info.offset); buffer.limit(info.offset + info.size);
                     byte[] data = new byte[info.size]; buffer.get(data);
                     long sendStart = System.nanoTime();

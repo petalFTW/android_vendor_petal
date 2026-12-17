@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
+import android.util.Log;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import java.io.File;
@@ -42,6 +43,7 @@ public final class ServicesFragment extends PetalPreferenceFragment {
     private String mPendingProvider;
     private String mFlavor;
     private boolean mPendingPetal;
+    private String mRemovingPackage;
 
     @Override public void onCreatePreferences(Bundle state, String rootKey) {
         setPreferencesFromResource(R.xml.services, rootKey);
@@ -70,7 +72,11 @@ public final class ServicesFragment extends PetalPreferenceFragment {
         });
         updateGuide(provider.getValue());
         findPreference("services_apply_provider").setOnPreferenceClickListener(preference -> {
-            applyProvider(provider.getValue());
+            applyProvider(provider.getValue(), false);
+            return true;
+        });
+        findPreference("services_reinstall_google").setOnPreferenceClickListener(preference -> {
+            confirmGoogleRepair(provider);
             return true;
         });
         link("services_microg_download", "https://github.com/microg/GmsCore/releases");
@@ -131,9 +137,21 @@ public final class ServicesFragment extends PetalPreferenceFragment {
         super.onDestroy();
     }
 
-    private void applyProvider(String provider) {
+    private void confirmGoogleRepair(ListPreference provider) {
+        if (mBusy || !"google".equals(provider.getValue())) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.services_reinstall_google)
+                .setMessage(R.string.services_reinstall_google_warning)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.services_reinstall_google, (dialog, which) ->
+                        applyProvider("google", true))
+                .show();
+    }
+
+    private void applyProvider(String provider, boolean reinstall) {
         if (mBusy) return;
-        if (isProviderActive(provider)) {
+        if (!reinstall && isProviderActive(provider)) {
+            setGsfEnabled("google".equals(provider));
             toast(getString(R.string.services_already_active));
             return;
         }
@@ -154,9 +172,8 @@ public final class ServicesFragment extends PetalPreferenceFragment {
             File[] gms = new File(BUNDLE, "gms").listFiles(
                     file -> file.isFile() && file.getName().endsWith(".apk"));
             File store = new File(BUNDLE, "store/gps.apk");
-            File gsf = new File(BUNDLE, "gsf/gsf.apk");
             if (gms == null || gms.length != 11 || !new File(BUNDLE, "gms/base.apk").isFile()
-                    || !store.isFile() || !gsf.isFile()) {
+                    || !store.isFile()) {
                 toast(getString(R.string.services_bundle_missing));
                 return;
             }
@@ -164,13 +181,13 @@ public final class ServicesFragment extends PetalPreferenceFragment {
             mGooglePackages = new LinkedHashMap<>();
             mGooglePackages.put("com.google.android.gms", gms);
             mGooglePackages.put("com.android.vending", new File[]{store});
-            mGooglePackages.put("com.google.android.gsf", new File[]{gsf});
         }
         mPendingProvider = provider;
+        mRemovingPackage = null;
         mRemoveQueue.clear();
-        // gsf goes too, microG doesnt want google's sitting there
-        for (String pkg : new String[]{"com.android.vending", "com.google.android.gsf",
-                "com.google.android.gms"}) {
+        // GSF needs the boot scan for its shared UID, so leave the APK alone.
+        setGsfEnabled("google".equals(provider));
+        for (String pkg : new String[]{"com.android.vending", "com.google.android.gms"}) {
             try {
                 PackageInfo info = requireContext().getPackageManager().getPackageInfo(pkg,
                         PackageManager.GET_META_DATA);
@@ -183,14 +200,26 @@ public final class ServicesFragment extends PetalPreferenceFragment {
         mBusy = true;
         mInstalling = false;
         findPreference("services_apply_provider").setEnabled(false);
+        findPreference("services_reinstall_google").setEnabled(false);
         findPreference(KEY_PROVIDER).setEnabled(false);
         advance();
     }
 
+    private void setGsfEnabled(boolean on) {
+        try {
+            requireContext().getPackageManager().setApplicationEnabledSetting(
+                    "com.google.android.gsf",
+                    on ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                            : PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
+        } catch (IllegalArgumentException | SecurityException ignored) { }
+    }
+
     private void advance() {
         if (!mRemoveQueue.isEmpty()) {
-            mInstaller.uninstall(mRemoveQueue.removeFirst());
+            mRemovingPackage = mRemoveQueue.removeFirst();
+            mInstaller.uninstall(mRemovingPackage);
         } else if (mGooglePackages != null) {
+            mRemovingPackage = null;
             mInstalling = true;
             mInstaller.installPackages(mGooglePackages);
         } else {
@@ -203,6 +232,8 @@ public final class ServicesFragment extends PetalPreferenceFragment {
         if ("microg".equals(provider) && FLAVOR_PETAL.equals(mFlavor)) {
             // petal build is signed like the OS
             return pm.checkSignatures("android", "com.google.android.gms")
+                    == PackageManager.SIGNATURE_MATCH
+                    && pm.checkSignatures("android", "com.android.vending")
                     == PackageManager.SIGNATURE_MATCH;
         }
         if ("microg".equals(provider)) {
@@ -226,20 +257,34 @@ public final class ServicesFragment extends PetalPreferenceFragment {
         mBusy = false;
         mInstalling = false;
         findPreference("services_apply_provider").setEnabled(true);
+        findPreference("services_reinstall_google").setEnabled(true);
         findPreference(KEY_PROVIDER).setEnabled(true);
         bindPackage("services_gms", "com.google.android.gms");
         bindPackage("services_store", "com.android.vending");
         bindPackage("services_gsf", "com.google.android.gsf");
-        toast(success ? getString("google".equals(mPendingProvider)
-                ? R.string.services_google_installed : mPendingPetal
-                        ? R.string.services_microg_petal_installed : R.string.services_microg_ready)
-                : getString(R.string.services_install_failed, message));
+        if (success) {
+            toast(getString("google".equals(mPendingProvider)
+                    ? R.string.services_google_installed : mPendingPetal
+                            ? R.string.services_microg_petal_installed
+                            : R.string.services_microg_ready));
+        } else {
+            String detail = mRemovingPackage == null
+                    ? getString(R.string.services_install_failed, message)
+                    : getString(R.string.services_remove_failed, mRemovingPackage, message);
+            Log.w("PetalServices", detail);
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.services_setup_failed)
+                    .setMessage(detail)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
     }
 
     private void updateGuide(String provider) {
         findPreference("services_setup_note").setSummary(!"microg".equals(provider)
                 ? R.string.services_google_steps : FLAVOR_PETAL.equals(mFlavor)
-                        ? R.string.services_microg_petal_steps : R.string.services_microg_steps);
+                         ? R.string.services_microg_petal_steps : R.string.services_microg_steps);
+        findPreference("services_reinstall_google").setVisible("google".equals(provider));
         // official link is useless noise for the bundled build
         findPreference("services_microg_download").setVisible(
                 !"microg".equals(provider) || !FLAVOR_PETAL.equals(mFlavor));

@@ -39,6 +39,13 @@ public final class DenoiseEngine {
     private static final int MAX_EDGE = 1536;
     private static final String MODEL = "petal_splitternet.tflite";
     private static final String TAG = "PetalCamDenoise";
+    // share of the luma change we keep. chroma blotches go fully, fine luma
+    // texture (hair, foliage, fabric) mostly survives, so no plastic look
+    private static final float LUMA_KEEP = 0.55f;
+    // luma gradient (|dx|+|dy|, 0..510) below which an area counts as flat,
+    // and above which it is real detail to leave alone
+    private static final int TEX_FLAT = 8;
+    private static final int TEX_DETAIL = 36;
 
     private static volatile DenoiseEngine sInstance;
 
@@ -54,6 +61,7 @@ public final class DenoiseEngine {
             .order(java.nio.ByteOrder.nativeOrder())
             .asFloatBuffer();
     private final int[] mTilePx = new int[TILE * TILE];
+    private final int[] mTileLuma = new int[TILE * TILE];
 
     private DenoiseEngine(Context context) throws Exception {
         mApp = context.getApplicationContext();
@@ -178,8 +186,12 @@ public final class DenoiseEngine {
         int[] a = new int[w];
         int[] b = new int[w];
         int[] c = new int[w];
+        int[] up = new int[w];
+        int[] rowDn = new int[w];
         for (int y = 0; y < h; y++) {
             src.getPixels(a, 0, w, 0, y, w, 1);
+            src.getPixels(up, 0, w, 0, Math.max(0, y - 1), w, 1);
+            src.getPixels(rowDn, 0, w, 0, Math.min(h - 1, y + 1), w, 1);
             denUp.getPixels(b, 0, w, 0, y, w, 1);
             baseUp.getPixels(c, 0, w, 0, y, w, 1);
             for (int x = 0; x < w; x++) {
@@ -189,9 +201,16 @@ public final class DenoiseEngine {
                 int r = (o >> 16) & 0xFF;
                 int g = (o >> 8) & 0xFF;
                 int bl = o & 0xFF;
-                r += Math.round(k * (((dn >> 16) & 0xFF) - ((bs >> 16) & 0xFF)));
-                g += Math.round(k * (((dn >> 8) & 0xFF) - ((bs >> 8) & 0xFF)));
-                bl += Math.round(k * ((dn & 0xFF) - (bs & 0xFF)));
+                int dr = ((dn >> 16) & 0xFF) - ((bs >> 16) & 0xFF);
+                int dg = ((dn >> 8) & 0xFF) - ((bs >> 8) & 0xFF);
+                int db = (dn & 0xFF) - (bs & 0xFF);
+                int gx = Math.abs(luma(a[Math.min(w - 1, x + 1)]) - luma(a[Math.max(0, x - 1)]));
+                int gy = Math.abs(luma(rowDn[x]) - luma(up[x]));
+                float keep = LUMA_KEEP + (1f - LUMA_KEEP) * textureOf(gx + gy);
+                float dy = (1f - keep) * (0.299f * dr + 0.587f * dg + 0.114f * db);
+                r += Math.round(k * (dr - dy));
+                g += Math.round(k * (dg - dy));
+                bl += Math.round(k * (db - dy));
                 b[x] = (o & 0xFF000000)
                         | (Math.max(0, Math.min(255, r)) << 16)
                         | (Math.max(0, Math.min(255, g)) << 8)
@@ -247,6 +266,10 @@ public final class DenoiseEngine {
             mInterpreter.run(mIn, mOut);
             mOut.rewind();
 
+            // luma of the source tile, for the texture mask below
+            for (int i = 0; i < tw * th; i++) {
+                mTileLuma[i] = luma(mTilePx[i]);
+            }
             // blend denoised rgb back, feather the overlap band
             for (int y = 0; y < th; y++) {
                 float fy = edgeWeight(ty == 0 ? 1f : Math.min(1f, y / (float) OVERLAP));
@@ -268,9 +291,16 @@ public final class DenoiseEngine {
                     int dr = Math.max(0, Math.min(255, Math.round(mOut.get(p) * 255f)));
                     int dg = Math.max(0, Math.min(255, Math.round(mOut.get(p + 1) * 255f)));
                     int db = Math.max(0, Math.min(255, Math.round(mOut.get(p + 2) * 255f)));
-                    r = Math.round(r + (dr - r) * f);
-                    g = Math.round(g + (dg - g) * f);
-                    b = Math.round(b + (db - b) * f);
+                    // texture-aware: flat areas (sky, walls, skin) take the luma
+                    // cleanup, textured ones (hair, leaves, text) keep their own
+                    // luma and only lose colour noise
+                    float keep = k >= 0.999f ? 0f : LUMA_KEEP;
+                    keep = keep + (1f - keep) * texture(mTileLuma, tw, th, x, y);
+                    float dy = (1f - keep)
+                            * (0.299f * (dr - r) + 0.587f * (dg - g) + 0.114f * (db - b));
+                    r = Math.round(r + (dr - r - dy) * f);
+                    g = Math.round(g + (dg - g - dy) * f);
+                    b = Math.round(b + (db - b - dy) * f);
                     mTilePx[i] = (c & 0xFF000000)
                             | (Math.max(0, Math.min(255, r)) << 16)
                             | (Math.max(0, Math.min(255, g)) << 8)
@@ -281,6 +311,30 @@ public final class DenoiseEngine {
         } catch (Throwable t) {
             // one bad tile never kills the photo
         }
+    }
+
+    private static int luma(int c) {
+        return (((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8;
+    }
+
+    // 0 on flat ground, 1 on strong local detail
+    private static float texture(int[] l, int w, int h, int x, int y) {
+        int xl = x > 0 ? x - 1 : x;
+        int xr = x < w - 1 ? x + 1 : x;
+        int yu = y > 0 ? y - 1 : y;
+        int yd = y < h - 1 ? y + 1 : y;
+        int g = Math.abs(l[y * w + xr] - l[y * w + xl]) + Math.abs(l[yd * w + x] - l[yu * w + x]);
+        return textureOf(g);
+    }
+
+    static float textureOf(int gradient) {
+        if (gradient <= TEX_FLAT) {
+            return 0f;
+        }
+        if (gradient >= TEX_DETAIL) {
+            return 1f;
+        }
+        return (gradient - TEX_FLAT) / (float) (TEX_DETAIL - TEX_FLAT);
     }
 
     // one ARGB pixel -> three normalised sRGB floats, in R G B order

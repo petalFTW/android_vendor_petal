@@ -47,6 +47,21 @@ public class SettingsActivity extends AppCompatActivity {
         @Override
         public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
             setPreferencesFromResource(R.xml.camera_settings, rootKey);
+            androidx.preference.Preference info = findPreference("camera_info");
+            if (info != null) {
+                info.setOnPreferenceClickListener(p -> {
+                    CameraInfoDialog.show(requireContext());
+                    return true;
+                });
+            }
+            androidx.preference.Preference guide = findPreference("user_guide");
+            if (guide != null) {
+                guide.setOnPreferenceClickListener(p -> {
+                    startActivity(new android.content.Intent(requireContext(),
+                            GuideActivity.class));
+                    return true;
+                });
+            }
         }
 
         @NonNull

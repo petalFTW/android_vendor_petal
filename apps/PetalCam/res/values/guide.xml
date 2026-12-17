@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 petalOS
+     SPDX-License-Identifier: Apache-2.0
+
+     In-app user guide (Settings > Help > User guide). One title + one body per
+     section, same order in both arrays.
+-->
+<resources>
+    <string name="guide_intro">PetalCam keeps photos true to what you saw: light processing by default, real detail from multiple frames when the light drops, and a way to switch processing off entirely. This guide covers every control and when to reach for it.</string>
+
+    <string-array name="guide_titles">
+        <item>Quick start</item>
+        <item>The RAW engine</item>
+        <item>The screen</item>
+        <item>RAW (DNG)</item>
+        <item>Resolution</item>
+        <item>Detail merge</item>
+        <item>Super-res zoom</item>
+        <item>Steady shot</item>
+        <item>Aspect ratio</item>
+        <item>Modes</item>
+        <item>Pro mode</item>
+        <item>Video</item>
+        <item>Gestures and shortcuts</item>
+        <item>What the line under the top bar means</item>
+        <item>Recipes</item>
+        <item>Troubleshooting</item>
+    </string-array>
+
+    <string-array name="guide_bodies">
+        <!-- Quick start -->
+        <item>• Point and tap the shutter. There\'s one look, tuned for natural, true-to-life photos, with nothing to choose. Everything is set up for the best everyday result.\n• Tap anywhere on the picture to focus and set exposure there.\n• Swipe the modes on the bottom bar to switch between Photo, Portrait, Night, Video and Pro.\n• Tap the sliders icon at the top for quick settings.</item>
+
+        <!-- RAW engine -->
+        <item>In Photo and Night, PetalCam makes the photo itself from the sensor\'s raw data, the way Google\'s HDR+ and Apple\'s Photonic Engine do, instead of using the phone\'s ready-made JPEG.\n\n• It takes a short burst of RAW frames, as few as the light allows: 2 in good light, 3–4 indoors, 6 when it\'s dark, 6–12 in Night.\n• It lines them up (each patch on its own, so moving people don\'t smear) and averages them before any processing, using the sensor\'s own noise profile to leave out anything that moved.\n• It develops the result with the sensor\'s factory calibration: lens shading, white balance, colour matrices and highlights that stay white.\n• It matches the brightness and contrast to what your viewfinder showed when you pressed the shutter.\n\nThe ring in the middle of the screen shows the frames coming in, then "Developing". Hold still until the frames are in. Developing usually takes several seconds.\n\nLenses that don\'t offer RAW automatically use the phone\'s own JPEG.</item>
+
+        <!-- The screen -->
+        <item>Top bar, left to right:\n• Flash: off, on, auto, torch.\n• HDR: the phone\'s own HDR pipeline in Photo mode. Dimmed when unavailable.\n• RAW: yellow when a DNG is saved with each photo. Faded or struck through when the current mode or lens can\'t do RAW.\n• Sliders icon: opens the quick settings sheet.\n\nQuick settings sheet: RAW, aspect ratio, video frame rate, timer, auto rotate, grid, and a link to all settings. Tap the picture to close it.\n\nBottom bar: zoom chips above it, modes, then gallery, shutter and camera flip.</item>
+
+        <!-- RAW -->
+        <item>With RAW on, every photo in Photo and Pro mode also saves an untouched DNG file next to the JPEG, with the same name.\n\nWhen to use it: high-contrast scenes, mixed lighting, anything you plan to edit in Lightroom, Snapseed or similar. A DNG keeps far more highlight and shadow information than a JPEG.\n\nGood to know:\n• DNG files are large (often 20–100 MB).\n• RAW turns off the phone\'s HDR and full-resolution output for that shot, and pauses QR scanning.\n• The DNG is never mirrored or cropped. Crops and selfie mirroring apply to the JPEG only.\n• Not every lens supports RAW. If one doesn\'t, the RAW button fades and a message tells you.</item>
+
+        <!-- Resolution -->
+        <item>Settings > Image > Resolution.\n\n• Auto (recommended): full sensor resolution (e.g. 50 MP) in good light, where it shows real extra detail. In dim light the burst is merged at a binned size (e.g. 12.5 MP), which is far cleaner than a noisy 50 MP frame.\n• Always full resolution: the biggest file in every light. Good for landscapes and architecture in daylight when you plan to crop. In the dark it keeps full size but shows more noise.\n• Always binned: the sensor\'s own combined-pixel size. Cleanest in low light, smallest files, fastest shots. Good for everyday sharing.</item>
+
+        <!-- Detail merge -->
+        <item>When the light drops, PetalCam takes 4 frames (6 when it\'s very dark), lines them up, leaves out anything that moved, and averages the rest. Averaging removes noise without blurring, so far less smoothing is needed and fine texture survives.\n\nYou\'ll see \"Hold still · merging N frames\". Keep the phone steady until the message goes away. The photo appears straight away and is replaced by the merged version a few seconds later.\n\nTurn it off (Settings > Image) if you need a single fast shot every time, for example of a moving subject indoors.</item>
+
+        <!-- Super-res -->
+        <item>At 1.8× zoom and beyond, PetalCam takes 4 frames and uses the tiny shifts from your hand\'s natural shake to rebuild detail on a finer grid. The result shows more real detail than a plain digital zoom.\n\nBest for: distant signs, buildings, wildlife that isn\'t moving fast.\nTip: hold the phone normally. A little hand movement is what makes this work, so a tripod gives no extra gain.\n\nTurned off automatically on the selfie camera.</item>
+
+        <!-- Steady shot -->
+        <item>If the phone is moving when you press the shutter in good light, PetalCam takes 3 quick frames and keeps the sharpest. A steady hand still gets one instant shot.\n\nUseful when shooting one-handed, from a moving vehicle, or with cold hands. Turn it off in Settings > Image if you want exactly one frame every time.</item>
+
+        <!-- Aspect ratio -->
+        <item>4:3 uses the sensor\'s full frame and gives the most detail.\n16:9 and 1:1 are centre crops of that frame. Switching to them zooms the view in rather than showing a different picture, and the saved photo matches the preview exactly. The resolution readout shows the cropped size.\n\nTip: shoot 4:3 when unsure and crop later. You can always crop, but you can\'t un-crop.</item>
+
+        <!-- Modes -->
+        <item>• Photo: everyday shooting. Detail merge, super-res and steady shot all work here.\n• Portrait: blurs the background behind the subject. Stand about 1–2 m away.\n• Night: for dark scenes. PetalCam measures how steady you are and picks each frame\'s exposure to match: short frames when handheld, up to ½ s per frame when braced or on a support. It then merges 6–12 frames, lining up moving people patch by patch, and brings the result back to the brightness the viewfinder showed. It may go up to ⅔ stop brighter in a very dark scene. Faces are found and never lifted past a natural skin brightness, so no glowing faces. Lights keep their colour and blacks stay black. Bracing the phone on something gives the cleanest result.</item>
+
+        <!-- Pro -->
+        <item>Pro mode keeps the picture clear: a slim rail of chips on the right edge shows ISO, shutter, focus and white balance.\n\n• \"A\" in front of a value means the camera is choosing it, and the number is what it\'s using right now. A yellow value means you fixed it.\n• Tap a chip to open its slider at the bottom of the frame. Tap the chip again, or the picture, to put the slider away.\n• AUTO on the slider hands that control back to the camera.\n\nThe controls:\n• ISO: sensor sensitivity. Lower is cleaner, higher is brighter but grainier.\n• Shutter: exposure time. 1/250 or faster freezes moving people. Below 1/30 you need a support.\n• ISO and shutter work as a pair. Fixing one fixes the other at the value auto was using, so the picture doesn\'t jump. AUTO on either returns both.\n• Focus: left is far (∞, landscapes and stars), right is close (macro).\n• WB: white balance presets, from incandescent (warm bulbs) to shade.\n\nUse cases: light trails and waterfalls (slow shutter on a support), stars (high ISO, slow shutter, focus at ∞), product shots (manual focus and fixed WB so colours don\'t shift between frames). RAW works in Pro mode too.</item>
+
+        <!-- Video -->
+        <item>Settings > Video, and the frame rate in the quick sheet.\n\n• Quality: 4K for the most detail, 1080p for the best balance, 720p to save space.\n• Frame rate: 24 fps for a cinematic look, 30 fps for everyday, 60 fps for sport, pets, kids and smooth slow motion in an editor. If a lens can\'t do the rate you picked, you\'re told and it records at 30.\n• Bitrate: High keeps the most detail in foliage, water and fast motion. Standard makes smaller files.\n• HDR video (10-bit HLG): brighter highlights and richer colour on HDR screens. Turn it off if the clips are going to apps or players that show HDR washed out.\n• Stabilization: steadier handheld clips with a slight crop. Turn it off on a tripod or gimbal.\n\nTip: hold the shutter in Photo mode to start recording straight away, and slide onto the padlock to keep recording hands-free.</item>
+
+        <!-- Gestures -->
+        <item>• Tap: focus and expose on that spot. The exposure slider appears on the right. Drag it to brighten or darken.\n• Long press: lock focus and exposure (padlock shown). Tap again to unlock.\n• Pinch: zoom. Double tap: jump between 1× and 2×.\n• Zoom chips: jump straight to a lens. Below 1× is the ultra-wide.\n• Volume up: shutter (can be turned off in settings).\n• Hold the shutter: record video. Slide up or down while holding to zoom.\n• Timer: 3 s or 10 s in the quick sheet, for group shots and long exposures without shake.</item>
+
+        <!-- Info line -->
+        <item>The small line under the top bar shows what the camera is actually delivering right now, for example \"12 MP · RAW engine\" in photo modes or \"4K · 60 fps · HDR · Steady\" in video. If a setting couldn\'t be applied on this lens (for example 60 fps or full resolution), this line shows what you\'re really getting.</item>
+
+        <!-- Recipes -->
+        <item>• Bright landscape: 4:3, Auto resolution. Tap the horizon to set exposure.\n• Indoor family photo: ask people to hold still for a moment while the frames come in.\n• Selfie: saved the way the preview looks (mirrored).\n• Night street: Night mode, or Photo mode with Detail merge in moderate light.\n• Distant detail: zoom to 2× or more and hold steady while super-res runs.
+• Editing later: turn on RAW (DNG) to keep the untouched sensor file too.\n• Fast action: turn Detail merge and Steady shot off, use Pro with a fast shutter (1/500 or faster).</item>
+
+        <!-- Troubleshooting -->
+        <item>• Photo looks too soft: make sure the lens is clean and hold still until the frames are in.\n• Photo looks noisy: try Night mode in very dark scenes.\n• Ghosting on moving people in dim light: turn Detail merge off for that scene.\n• RAW button faded: this mode or lens can\'t do RAW. Switch to Photo or Pro on the main lens.\n• \"60 fps isn\'t available\": the lens or resolution doesn\'t support it, so 30 fps is used.\n• The screen flashes briefly when switching between 4:3 and 16:9: the camera is switching to a higher-quality source for cropping. This is normal.\n• Shots take a moment to appear: merged and super-res photos finish in the background. The spinner above the zoom chips shows when.</item>
+    </string-array>
+</resources>

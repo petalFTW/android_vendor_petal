@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.petalos.wearfixture.route.client" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <uses-permission android:name="org.petalos.wearfixture.route.REQUEST" />
+    <queries><provider android:authorities="org.petalos.wearfixture.route.endpoint" /></queries>
+    <application android:label="Wear Route Demo" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="org.petalos.wearfixture.RouteActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="org.petalos.wearcompat.category.WEAR_APP" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

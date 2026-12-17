@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- petal roles straight from docs/DESIGN_GUIDANCE.md, light -->
+<resources>
+    <color name="canvas">#F6F6FA</color>
+    <color name="surface">#FCFCFF</color>
+    <color name="text_primary">#171921</color>
+    <color name="text_secondary">#646A79</color>
+    <color name="accent">#7C5CFF</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_text">#6844D6</color>
+    <color name="accent_container">#ECE7FF</color>
+    <color name="outline">#1F171921</color>
+    <color name="error">#B3261E</color>
+</resources>

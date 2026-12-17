@@ -87,6 +87,13 @@ public final class ProjectionService extends Service implements ProjectionSessio
     }
     private static void carWasAlive() { deadCycles = 0; backoffUntil = 0; }
     private Runnable pendingStart;
+    private final java.util.concurrent.atomic.AtomicInteger uiSessionSeq = new java.util.concurrent.atomic.AtomicInteger();
+    // some boxes (the user's car) keep popping bt on and off for a while after the engine's off.
+    // car has to sit connected this long before we bother, and a link that drops inside FLAP_MS
+    // without ever projecting counts as a dead cycle -> backoff grows
+    private static final long STABLE_MS = 3000, FLAP_MS = 20000;
+    private volatile long presentSince;
+    private volatile boolean projectedThisVisit;
     private final Runnable leaveIfGone = this::stopIfCarGone;
     private void stopIfCarGone() { if (!carPresent && !busy()) { log("Car still gone; stopping"); stopSelf(); } }
     // human text for home + notif, state is the nerd one
@@ -160,8 +167,10 @@ public final class ProjectionService extends Service implements ProjectionSessio
             if (device == null || wanted == null || !wanted.equalsIgnoreCase(device.getAddress())) return;
             if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(intent.getAction())) {
                 log("Head unit Bluetooth link up");
-                // car's rfcomm server lags behind HFP, chill 3s
-                main.postDelayed(() -> { if (wanted.equals(standbyDevice) && !busy()) startWireless(wanted); }, 3000);
+                // same gate as the manifest path, the STABLE_MS wait also covers the rfcomm lag
+                if (auto) { carArrived(); if (!busy()) delayedStart(wanted); }
+                // manual standby, old behaviour: car's rfcomm server lags behind HFP, chill 3s
+                else main.postDelayed(() -> { if (wanted.equals(standbyDevice) && !busy()) startWireless(wanted); }, 3000);
             } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(intent.getAction()) && session == null) {
                 log("Head unit Bluetooth link down");
             }
@@ -222,7 +231,15 @@ public final class ProjectionService extends Service implements ProjectionSessio
             String gone = intent.getStringExtra(EXTRA_DEVICE), serving = standbyDevice;
             if (gone != null && serving != null && !gone.equalsIgnoreCase(serving)) return START_NOT_STICKY;
             // loads of cars drop bt once wifi is up, so the tcp link decides when we're done, not bt
+            boolean wasHere = carPresent;
             carPresent = false;
+            if (pendingStart != null) { main.removeCallbacks(pendingStart); pendingStart = null; }
+            long stayed = android.os.SystemClock.elapsedRealtime() - presentSince;
+            if (wasHere && !projectedThisVisit && stayed < FLAP_MS) {
+                // blipped in and out without ever projecting, thats the box twitching not a real car
+                carWasDead();
+                log("Car link flapped after " + stayed / 1000 + " s; backing off");
+            }
             if (busy() && session == null) {
                 // still mid setup and the car left, that attempt is dead, dont let it sit on the next start
                 log("Car left during setup; dropping the attempt");
@@ -252,11 +269,11 @@ public final class ProjectionService extends Service implements ProjectionSessio
             if (host != null) { auto = false; startWirelessBench(host, intent.getIntExtra(EXTRA_PORT, 5288)); }
             else if (device == null) log("Wireless start needs a head-unit address");
             else {
-                if (automatic) { carPresent = true; main.removeCallbacks(leaveIfGone); }
+                if (automatic) carArrived();
                 // only a live session counts as connected. a half done setup used to eat the real start = hang
                 if (automatic && device.equalsIgnoreCase(standbyDevice) && session != null && !sessionStale()) log("Already connected to the linked car");
-                else if (automatic && android.os.SystemClock.elapsedRealtime() < backoffUntil) delayedStart(device);
-                else { auto = automatic; autoFailures = 0; startWireless(device); }
+                else if (automatic) delayedStart(device);
+                else { auto = false; autoFailures = 0; startWireless(device); }
             }
         }
         else if (TCP.equals(action)) { standbyDevice = null; auto = false; startTcp(); }
@@ -264,15 +281,31 @@ public final class ProjectionService extends Service implements ProjectionSessio
         return START_NOT_STICKY;
     }
 
-    // one queued start max, flapping bt just pushes the same one
+    // first sign of the car this visit. repeat pings while it's already here don't reset the clock
+    private void carArrived() {
+        main.removeCallbacks(leaveIfGone);
+        if (!carPresent) {
+            carPresent = true;
+            presentSince = android.os.SystemClock.elapsedRealtime();
+            projectedThisVisit = false;
+        }
+    }
+
+    // every automatic start goes through here: wait till the car's been steady STABLE_MS and any
+    // backoff has run out. one queued start max, a flapping box just keeps pushing the same one
     private void delayedStart(String device) {
         if (pendingStart != null) main.removeCallbacks(pendingStart);
-        long wait = Math.max(0, backoffUntil - android.os.SystemClock.elapsedRealtime());
-        log("Car was just off; trying again in " + (wait / 1000 + 1) + " s");
+        long now = android.os.SystemClock.elapsedRealtime();
+        long wait = Math.max(Math.max(0, backoffUntil - now), Math.max(0, presentSince + STABLE_MS - now));
+        if (backoffUntil > now) log("Car was just off; trying again in " + (wait / 1000 + 1) + " s");
         phase("Waiting for " + carName(device));
+        final long visit = presentSince;
         pendingStart = () -> {
             pendingStart = null;
-            if (carPresent && !(session != null && !sessionStale())) { auto = true; autoFailures = 0; startWireless(device); }
+            // gone, or it left and came back since we queued this = the newer visit owns the start
+            if (!carPresent || presentSince != visit) return;
+            if (busy() || (session != null && !sessionStale())) return;
+            auto = true; autoFailures = 0; startWireless(device);
         };
         main.postDelayed(pendingStart, wait);
     }
@@ -411,6 +444,7 @@ public final class ProjectionService extends Service implements ProjectionSessio
             if (generation.get() != token) { connection.close(); return; }
             active = new ProjectionSession(connection, this); session = active;
             carWasAlive();
+            projectedThisVisit = true;
             wakeLock.acquire(60 * 60 * 1000L);
             state = "Negotiating projection";
             active.run();
@@ -445,7 +479,12 @@ public final class ProjectionService extends Service implements ProjectionSessio
         // both just flag + interrupt, cheap enough for main
         stopVideo(); audio(false, null, active);
         CarUi.get(this).layoutToggle = null;
-        CarUi.get(this).session(false, false);
+        // session() takes the CarUi lock, which the video thread holds for a whole frame. a frame
+        // stuck on a dead car/app used to park main here = bt receiver ANR + frozen black catback
+        CarUi ui = CarUi.get(this);
+        final int seq = uiSessionSeq.get();
+        // a new session that already switched the ui back on wins, dont stomp it late
+        new Thread(() -> { if (uiSessionSeq.get() == seq) ui.session(false, false); }, "Catback-UiOff").start();
         CarConnectionProvider.set(this, false);
         state = "Stopped";
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
@@ -462,6 +501,7 @@ public final class ProjectionService extends Service implements ProjectionSessio
             Settings.setLastCompact(this, config.compact);
             log("Car screen layout switched to " + (config.compact ? "rail" : "panels") + " from the car");
         };
+        uiSessionSeq.incrementAndGet();
         CarUi.get(this).session(true, wireless != null);
         CarConnectionProvider.set(this, true);
         state = "Projecting " + config.width + "x" + config.height;

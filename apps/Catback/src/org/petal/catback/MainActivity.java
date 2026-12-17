@@ -343,9 +343,9 @@ public final class MainActivity extends Activity {
     private void linked(BluetoothDevice device, boolean companion) {
         String name = device.getName() != null ? device.getName() : device.getAddress();
         CarLink.save(this, device.getAddress(), name);
-        boolean automatic = companion && CarLink.observe(this, device.getAddress());
+        // acl receiver does auto start now, no presence scan
+        CarLink.quiet(this);
         if (!companion) toast("Linked. This phone can't start CATBACK in the background; open the app to connect.");
-        else if (!automatic && Build.VERSION.SDK_INT >= 33) toast("Linked, but automatic start couldn't be enabled");
         refreshHome();
     }
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {

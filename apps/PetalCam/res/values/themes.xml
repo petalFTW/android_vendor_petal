@@ -68,4 +68,34 @@
         <item name="android:tint">@color/cam_control_on</item>
     </style>
 
+    <!-- Borderless icon inside a frosted pill -->
+    <style name="PetalCam.PillButton" parent="@style/PetalCam.IconButton">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:background">@drawable/cam_pill_button</item>
+    </style>
+
+    <style name="PetalCam.PillText" parent="@style/PetalCamText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:background">@drawable/cam_pill_button</item>
+    </style>
+
+    <style name="PetalCam.SheetLabel" parent="@style/PetalCamText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/cam_text_secondary</item>
+    </style>
+
 </resources>

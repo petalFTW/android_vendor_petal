@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="org.petalos.wearfixture.sensor" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false" />
+    <application android:label="Wear sensor fixture" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="org.petalos.wearfixture.SensorActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

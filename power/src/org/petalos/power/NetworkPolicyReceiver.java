@@ -144,7 +144,7 @@ public final class NetworkPolicyReceiver extends BroadcastReceiver {
                 .getSharedPreferences(NET_PREFS, Context.MODE_PRIVATE);
     }
 
-    // user's deny list + whatever idle power has locked down right now
+    // user's deny list + whatever surge idle has locked down right now
     public static Set<String> deniedPackages(Context context) {
         final Set<String> result = new LinkedHashSet<>();
         addCsv(result,

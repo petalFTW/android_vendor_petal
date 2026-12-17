@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="org.petalos.wearfixture.control" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <queries>
+        <package android:name="org.petalos.wearfixture.timer" />
+        <package android:name="org.petalos.wearfixture.sensor" />
+    </queries>
+    <application android:label="Wear compatibility demo" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="org.petalos.wearfixture.ControlActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

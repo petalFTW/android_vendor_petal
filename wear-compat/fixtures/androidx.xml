@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="org.petalos.wearfixture.androidx" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
+    <application android:label="AndroidX Wear UI fixture"
+                 android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="org.petalos.wearfixture.AndroidxActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

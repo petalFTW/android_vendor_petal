@@ -6,10 +6,12 @@
         <item>Existing appearance</item>
         <item>Island Glass</item>
         <item>Petal Silk</item>
+        <item>Liquid</item>
     </string-array>
     <string-array name="notification_appearance_values" translatable="false">
         <item>0</item>
         <item>1</item>
         <item>2</item>
+        <item>3</item>
     </string-array>
 </resources>

@@ -86,12 +86,13 @@
     <string name="settings_photo_quality">Photo quality</string>
     <string name="settings_video_quality">Video quality</string>
     <string-array name="photo_quality_entries">
+        <item>Maximum (100% JPEG)</item>
         <item>High (96% JPEG)</item>
         <item>Standard (85% JPEG)</item>
         <item>Storage saver (70% JPEG)</item>
     </string-array>
     <string-array name="photo_quality_values">
-        <item>high</item><item>standard</item><item>saver</item>
+        <item>max</item><item>high</item><item>standard</item><item>saver</item>
     </string-array>
     <string-array name="video_quality_entries">
         <item>4K (when supported)</item>
@@ -110,4 +111,129 @@
     <string name="settings_location">Location tags</string>
     <string name="settings_location_summary">Stamp captures with GPS coordinates</string>
     <string name="settings_none">None</string>
+    <string name="raw_saved">RAW (DNG) saved</string>
+
+    <!-- v2: looks, raw, quick sheet -->
+    <string name="cd_raw">RAW capture</string>
+    <string name="cd_look">Processing look</string>
+    <string name="cd_quick">Quick settings</string>
+    <string name="look_natural">Natural</string>
+    <string name="look_smooth">Smooth</string>
+    <string name="look_pure">Pure</string>
+    <string name="look_natural_hint">True to life. Light sharpening, cleanup only in dim light.</string>
+    <string name="look_smooth_hint">Softer noise and skin, no harsh sharpening halos.</string>
+    <string name="look_pure_hint">Smoothing off. Straight from the sensor, nothing added.</string>
+    <string name="raw_on">RAW + JPEG on</string>
+    <string name="raw_off">RAW off</string>
+    <string name="raw_unavailable">RAW isn\'t available on this lens</string>
+    <string name="raw_photo_only">RAW works in Photo and Pro</string>
+    <string name="badge_raw">RAW</string>
+    <string name="quick_look">Look</string>
+    <string name="quick_raw">RAW (DNG)</string>
+    <string name="quick_ratio">Aspect ratio</string>
+    <string name="quick_timer">Timer</string>
+    <string name="quick_grid">Grid</string>
+    <string name="quick_rotate">Auto rotate</string>
+    <string name="quick_all_settings">All settings</string>
+    <string name="opt_off">Off</string>
+    <string name="opt_on">On</string>
+    <string name="opt_raw_jpeg">RAW + JPEG</string>
+    <string name="grid_thirds">Thirds</string>
+    <string name="grid_golden">Golden</string>
+    <string name="grid_center">Center</string>
+    <string name="hdr_pure_off">HDR is off in Pure</string>
+
+    <!-- v2 settings -->
+    <string name="settings_image_title">Image</string>
+    <string name="settings_video_title">Video</string>
+    <string name="settings_general_title">General</string>
+    <string name="settings_processing">Processing look</string>
+    <string name="settings_raw">Save RAW (DNG)</string>
+    <string name="settings_raw_summary">Keep an untouched DNG next to each photo in Photo and Pro</string>
+    <string name="settings_max_res">Full sensor resolution</string>
+    <string name="settings_max_res_summary">Use the sensor\'s largest output, e.g. 50 MP, instead of a binned size</string>
+    <string name="settings_hdr">Device HDR</string>
+    <string name="settings_hdr_summary">Use the phone\'s own HDR pipeline in Photo (never in Pure)</string>
+    <string name="settings_video_fps">Frame rate</string>
+    <string name="settings_video_hdr">HDR video (10-bit HLG)</string>
+    <string name="settings_video_hdr_summary">Brighter highlights and richer color where the sensor supports it</string>
+    <string name="settings_video_stab">Stabilization</string>
+    <string name="settings_video_stab_summary">Steadier handheld clips, crops slightly</string>
+    <string name="settings_video_bitrate">Bitrate</string>
+    <string-array name="processing_entries">
+        <item>Natural (recommended)</item>
+        <item>Smooth</item>
+        <item>Pure (smoothing off)</item>
+    </string-array>
+    <string-array name="processing_values">
+        <item>natural</item><item>smooth</item><item>pure</item>
+    </string-array>
+    <string-array name="video_fps_entries">
+        <item>24 fps (cinematic)</item><item>30 fps</item><item>60 fps (when supported)</item>
+    </string-array>
+    <string-array name="video_fps_values">
+        <item>24</item><item>30</item><item>60</item>
+    </string-array>
+    <string-array name="video_bitrate_entries">
+        <item>High (best detail)</item><item>Standard (smaller files)</item>
+    </string-array>
+    <string-array name="video_bitrate_values">
+        <item>high</item><item>standard</item>
+    </string-array>
+    <string name="quick_video_fps">Video frame rate</string>
+    <string name="fps_24">24 fps</string>
+    <string name="fps_30">30 fps</string>
+    <string name="fps_60">60 fps</string>
+    <string name="fps_set">Video %1$d fps</string>
+    <string name="fps_unavailable">%1$d fps isn\'t available here, using 30</string>
+    <string name="settings_steady">Steady shot</string>
+    <string name="settings_steady_summary">When your hand is shaking, take 3 frames and keep the sharpest</string>
+    <!-- v2.5: merge / super-res / resolution / guide -->
+    <string name="burst_steady">Hold still · picking the sharpest</string>
+    <string name="burst_merge">Hold still · merging %1$d frames</string>
+    <string name="burst_superres">Hold still · super-res from %1$d frames</string>
+    <string name="settings_res_mode">Resolution</string>
+    <string-array name="res_mode_entries">
+        <item>Auto (full in good light, merged 12 MP in dim)</item>
+        <item>Always full resolution</item>
+        <item>Always binned (cleanest, smaller files)</item>
+    </string-array>
+    <string-array name="res_mode_values">
+        <item>auto</item><item>full</item><item>binned</item>
+    </string-array>
+    <string name="settings_detail_merge">Detail merge</string>
+    <string name="settings_detail_merge_summary">In dim light, merge 4–6 frames instead of smoothing one</string>
+    <string name="settings_super_res">Super-res zoom</string>
+    <string name="settings_super_res_summary">At 1.8× and beyond, rebuild finer detail from 4 frames</string>
+    <string name="settings_help_title">Help</string>
+    <string name="settings_guide">User guide</string>
+    <string name="settings_guide_summary">How every control works and when to use it</string>
+    <string name="pro_hint_iso">Lower is cleaner, higher is brighter. Fixing ISO also fixes the shutter.</string>
+    <string name="pro_hint_shutter">Faster freezes motion, slower gathers light. Fixing it also fixes ISO.</string>
+    <string name="pro_hint_focus">Left is far (∞), right is close. Tap AUTO to hand focus back.</string>
+    <string name="pro_hint_wb">Match the light: warm bulbs on the left, shade on the right.</string>
+    <string name="night_hold_seconds">Night · hold still for %1$.1f s · %2$d frames</string>
+    <string name="night_hold_frames">Night · hold still · %1$d frames</string>
+    <string name="settings_camera_info">Camera info</string>
+    <string name="settings_camera_info_summary">What each lens on this phone offers apps: resolution, RAW, 50 MP mode</string>
+    <string name="saved_finishing">Saved · finishing the merged shot…</string>
+    <string name="finished">Done</string>
+    <string name="progress_capturing">Capturing</string>
+    <string name="progress_hold_still">Hold still</string>
+    <string name="progress_frames">Hold still\n%1$d of %2$d</string>
+    <string name="progress_developing">Developing</string>
+    <string name="settings_engine">Processing engine</string>
+    <string-array name="engine_entries">
+        <item>PetalCam RAW engine (recommended)</item>
+        <item>Phone camera JPEG</item>
+    </string-array>
+    <string-array name="engine_values">
+        <item>raw</item><item>jpeg</item>
+    </string-array>
+    <string name="settings_petal_night">PetalCam Night</string>
+    <string name="settings_petal_night_summary">Night mode uses PetalCam\'s own long-exposure RAW stack. Turn off to use the phone\'s built-in night mode instead.</string>
+    <string name="photo_raw_engine">Petal RAW processing in Photo</string>
+    <string name="photo_raw_engine_summary">Off uses a camera JPEG unless Auto Night activates. Turn on for slower RAW stacking. Saving a DNG is separate.</string>
+    <string name="auto_night">Auto Night</string>
+    <string name="auto_night_summary">Use a short RAW burst in low light on the main rear camera in Photo mode. Turn off for faster single shots.</string>
 </resources>

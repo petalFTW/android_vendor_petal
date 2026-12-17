@@ -20,9 +20,9 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import com.android.internal.app.PetalSpoofConfig;
 
-/** applies idle power policy on screen off */
+/** surge core idle side: puts bg apps to sleep after screen off */
 public final class IdlePowerReceiver extends BroadcastReceiver {
-    private static final String TAG = "PetalIdlePower";
+    private static final String TAG = "PetalSurgeIdle";
     private static final String ACTION_APPLY = "org.petalos.power.action.APPLY_IDLE_POLICY";
     public static final String ACTION_SETTINGS_CHANGED = "org.petalos.power.action.UPDATE_IDLE_POLICY";
     private static final String ACTION_SCREEN_OFF = "org.petalos.power.action.SCREEN_OFF";

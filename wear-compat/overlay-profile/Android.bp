@@ -1,0 +1,11 @@
+//
+// Copyright (C) 2026 petalOS
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// defines the org.petalos.profile.WATCH user type (framework config_user_types.xml). static RRO.
+// careful: once watch profiles exist, dropping this type again leaves users of an unknown type around
+runtime_resource_overlay {
+    name: "PetalWatchProfileOverlay",
+    product_specific: true,
+}

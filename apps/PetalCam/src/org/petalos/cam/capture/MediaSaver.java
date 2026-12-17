@@ -46,6 +46,7 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -89,7 +90,7 @@ public final class MediaSaver {
         public final Uri uri;
         public final boolean ok;
 
-        Result(Uri uri, boolean ok) {
+        public Result(Uri uri, boolean ok) {
             this.uri = uri;
             this.ok = ok;
         }
@@ -100,6 +101,7 @@ public final class MediaSaver {
      * Written into Exif so any viewer can see which lens/app/device took it.
      */
     public static final class Meta {
+        public long startedMs;
         /** "back" or "front". */
         public String lens = "back";
         /** Make of the optics, normally the phone maker. */
@@ -117,6 +119,16 @@ public final class MediaSaver {
         /** Lens aperture (f-number), 0 when unknown. */
         public float aperture = 0f;
         public String software = SOFTWARE;
+        /** Pure: colour-only noise cleanup strength, 0 = keep the sensor JPEG. */
+        public float chromaNr;
+        /** Night tone: 0 = none, 1 = Natural/Smooth, anything in between = Pure. */
+        public float nightTone;
+        /** Halo-free sharpening after cleanup, 0 = none. */
+        public float sharpen;
+        /** Shared file stem so a DNG and its JPEG sort together. */
+        public String baseName;
+        /** Capture tags the HAL wrote (ISO, shutter, WB...), kept across re-encodes. */
+        public java.util.Map<String, String> sourceExif;
 
         /** One-line summary stamped as the image description. */
         public String describe() {
@@ -185,8 +197,11 @@ public final class MediaSaver {
         boolean baked = mirror || (watermark && rotationDegrees != 0);
         int exifOrientation = exifFromDegrees(baked ? 0 : rotationDegrees);
 
-        String name = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
-                .format(new Date()) + ".jpg";
+        String name = (meta != null && meta.baseName != null ? meta.baseName
+                : newBaseName()) + ".jpg";
+        if (meta != null && meta.sourceExif == null) {
+            meta.sourceExif = readCaptureExif(jpeg);
+        }
 
         Uri uri = null;
         try {
@@ -218,7 +233,7 @@ public final class MediaSaver {
             resolver.update(uri, values, null, null);
 
             final Uri saved = uri;
-            if (portrait || denoise > 0f) {
+            if (portrait || denoise > 0f || (meta != null && meta.chromaNr > 0f)) {
                 scheduleProcessing(context, jpeg, mirror, watermark, lat, lon,
                         rotationDegrees, portrait, denoise, aspectRatio, jpegQuality, meta,
                         saved, uiExecutor, callback);
@@ -246,7 +261,8 @@ public final class MediaSaver {
      */
     private static byte[] transform(Context context, byte[] jpeg, boolean mirror,
             boolean watermark, int rotationDegrees, String aspectRatio, int jpegQuality) {
-        if (!mirror && !watermark && "4:3".equals(aspectRatio)) {
+        if (!mirror && !watermark && matchesRatio(jpeg, aspectRatio)) {
+            // untouched sensor JPEG, no second-generation compression
             return jpeg;
         }
         Bitmap decoded = null;
@@ -298,6 +314,82 @@ public final class MediaSaver {
                 (height - cropHeight) / 2, cropWidth, cropHeight);
     }
 
+    /** True when the encoded frame already has the wanted aspect ratio. */
+    private static boolean matchesRatio(byte[] jpeg, String aspectRatio) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, o);
+            if (o.outWidth <= 0 || o.outHeight <= 0) {
+                return "4:3".equals(aspectRatio);
+            }
+            float want = "1:1".equals(aspectRatio) ? 1f
+                    : "16:9".equals(aspectRatio) ? 16f / 9f : 4f / 3f;
+            float have = Math.max(o.outWidth, o.outHeight)
+                    / (float) Math.min(o.outWidth, o.outHeight);
+            return Math.abs(have - want) < 0.02f;
+        } catch (Throwable t) {
+            return "4:3".equals(aspectRatio);
+        }
+    }
+
+    public static String newBaseName() {
+        return "IMG_" + new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
+    }
+
+    /** ISO the HAL stamped into the JPEG, 0 when it didn't. */
+    public static int isoOf(byte[] jpeg) {
+        try {
+            ExifInterface exif = new ExifInterface(new java.io.ByteArrayInputStream(jpeg));
+            return exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static final String[] CAPTURE_TAGS = {
+            ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
+            ExifInterface.TAG_EXPOSURE_TIME,
+            ExifInterface.TAG_F_NUMBER,
+            ExifInterface.TAG_APERTURE_VALUE,
+            ExifInterface.TAG_SHUTTER_SPEED_VALUE,
+            ExifInterface.TAG_BRIGHTNESS_VALUE,
+            ExifInterface.TAG_EXPOSURE_BIAS_VALUE,
+            ExifInterface.TAG_EXPOSURE_PROGRAM,
+            ExifInterface.TAG_EXPOSURE_MODE,
+            ExifInterface.TAG_METERING_MODE,
+            ExifInterface.TAG_WHITE_BALANCE,
+            ExifInterface.TAG_LIGHT_SOURCE,
+            ExifInterface.TAG_FLASH,
+            ExifInterface.TAG_FOCAL_LENGTH,
+            ExifInterface.TAG_DIGITAL_ZOOM_RATIO,
+            ExifInterface.TAG_SCENE_CAPTURE_TYPE,
+            ExifInterface.TAG_COLOR_SPACE,
+            ExifInterface.TAG_SUBSEC_TIME,
+            ExifInterface.TAG_SUBSEC_TIME_ORIGINAL,
+            ExifInterface.TAG_SUBSEC_TIME_DIGITIZED,
+            ExifInterface.TAG_OFFSET_TIME,
+            ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+    };
+
+    /** Shot parameters out of the HAL JPEG so a re-encode doesn't wipe them. */
+    @Nullable
+    public static java.util.Map<String, String> readCaptureExif(byte[] jpeg) {
+        try {
+            ExifInterface exif = new ExifInterface(new java.io.ByteArrayInputStream(jpeg));
+            java.util.Map<String, String> out = new java.util.HashMap<>();
+            for (String tag : CAPTURE_TAGS) {
+                String v = exif.getAttribute(tag);
+                if (v != null) {
+                    out.put(tag, v);
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * Runs the post-capture ML stages off the UI thread, in order: portrait
      * depth-of-field first, then the denoiser, then swaps the finished pixels
@@ -318,8 +410,10 @@ public final class MediaSaver {
             final boolean wantPortrait = portrait && PortraitEngine.isAvailable(app);
             // rotate upright whenever any stage needs an upright frame (the
             // depth model certainly does; the fast path may have already baked it)
+            // night tone looks for faces, and face detection wants them upright
             final boolean upright = wantPortrait || mirror
-                    || (watermark && rotationDegrees != 0);
+                    || (watermark && rotationDegrees != 0)
+                    || (meta != null && meta.nightTone > 0f);
             try {
                 Bitmap decoded = BitmapFactory.decodeByteArray(sourceJpeg, 0, sourceJpeg.length);
                 if (decoded == null) {
@@ -336,9 +430,49 @@ public final class MediaSaver {
                         Log.d(TAG, "portrait pass took "
                                 + (android.os.SystemClock.uptimeMillis() - t0) + "ms");
                     }
+                    // Pure: colour speckle out, brightness grain and detail kept
+                    float chroma = meta != null ? meta.chromaNr : 0f;
+                    if (chroma > 0f) {
+                        if (!working.isMutable()) {
+                            Bitmap copy = working.copy(Bitmap.Config.ARGB_8888, true);
+                            if (copy != null) {
+                                working = copy;
+                            }
+                        }
+                        long tc = android.os.SystemClock.uptimeMillis();
+                        ChromaDenoise.apply(working, chroma);
+                        Log.d(TAG, "chroma pass took "
+                                + (android.os.SystemClock.uptimeMillis() - tc) + "ms");
+                    }
+                    // night: lift the short-exposed merged stack to a night look
+                    // first, so the cleanup below sees the noise it will show
+                    float tone = meta != null ? meta.nightTone : 0f;
+                    if (tone > 0f) {
+                        if (!working.isMutable()) {
+                            Bitmap copy = working.copy(Bitmap.Config.ARGB_8888, true);
+                            if (copy != null) {
+                                working = copy;
+                            }
+                        }
+                        NightTone.apply(working, tone < 1f);
+                    }
                     // 2) ...then the denoiser
                     if (denoise > 0f) {
                         working = DenoiseEngine.get(app).denoise(working, denoise);
+                    }
+                    // 3) a light, halo-free crispness pass on brightness only
+                    float sharpen = meta != null ? meta.sharpen : 0f;
+                    if (sharpen > 0f) {
+                        if (!working.isMutable()) {
+                            Bitmap copy = working.copy(Bitmap.Config.ARGB_8888, true);
+                            if (copy != null) {
+                                working = copy;
+                            }
+                        }
+                        long t0 = android.os.SystemClock.uptimeMillis();
+                        DetailSharpen.apply(working, sharpen);
+                        Log.d(TAG, "sharpen pass took "
+                                + (android.os.SystemClock.uptimeMillis() - t0) + "ms");
                     }
                     if (mirror) {
                         working = mirrorX(working);
@@ -421,6 +555,11 @@ public final class MediaSaver {
                 return;
             }
             ExifInterface exif = new ExifInterface(pfd.getFileDescriptor());
+            if (meta != null && meta.sourceExif != null) {
+                for (java.util.Map.Entry<String, String> e : meta.sourceExif.entrySet()) {
+                    exif.setAttribute(e.getKey(), e.getValue());
+                }
+            }
             String now = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
                     .format(new Date());
             exif.setAttribute(ExifInterface.TAG_DATETIME, now);
@@ -517,6 +656,255 @@ public final class MediaSaver {
         float baseline = bottom - (iconSize - (fm.descent - fm.ascent)) / 2f - fm.ascent;
         canvas.drawText(label, left + iconSize + 10f * density, baseline, text);
         return mutable;
+    }
+
+    /**
+     * Saves a burst. The base frame lands in the gallery straight away (so
+     * the shutter feels instant); the merged result then replaces it once
+     * BurstMerger is done, followed by the usual cleanup/sharpen stages.
+     */
+    @NonNull
+    public static Result saveMerged(@NonNull Context context, @NonNull List<byte[]> frames,
+            int base, int sample, float upscale, boolean mirror, boolean watermark,
+            @Nullable Double lat, @Nullable Double lon, int rotationDegrees, boolean portrait,
+            float denoise, @NonNull String aspectRatio, int jpegQuality, @Nullable Meta meta,
+            @Nullable java.util.concurrent.Executor uiExecutor,
+            @Nullable ProcessCallback callback) {
+        byte[] baseJpeg = frames.get(base);
+        Result first = saveJpeg(context, baseJpeg, mirror, watermark, lat, lon,
+                rotationDegrees, false, 0f, aspectRatio, jpegQuality, meta, null, null);
+        if (!first.ok || first.uri == null) {
+            if (callback != null && uiExecutor != null) {
+                uiExecutor.execute(() -> callback.onProcessed(null, false));
+            }
+            return first;
+        }
+        final Context app = context.getApplicationContext();
+        final List<byte[]> burst = new java.util.ArrayList<>(frames);
+        PROCESSING_EXECUTOR.execute(() -> {
+            byte[] merged = BurstMerger.merge(burst, base, sample, upscale, 100);
+            byte[] source = merged != null ? merged : baseJpeg;
+            burst.clear();
+            scheduleProcessing(app, source, mirror, watermark, lat, lon, rotationDegrees,
+                    portrait, denoise, aspectRatio, jpegQuality, meta, first.uri, uiExecutor,
+                    callback);
+        });
+        return first;
+    }
+
+    /**
+     * Finishes a photo rendered by our own RAW pipeline and saves it: crop to
+     * the chosen ratio, colour cleanup, gentle sharpening, mirror and
+     * watermark, encode once, then gallery row and Exif. Runs on the calling
+     * (processing) thread. Recycles {@code rendered}.
+     */
+    @NonNull
+    public static Result saveRendered(@NonNull Context context, @NonNull Bitmap rendered,
+            int rotationDegrees, boolean mirror, boolean watermark, @Nullable Double lat,
+            @Nullable Double lon, @NonNull String aspectRatio, int jpegQuality,
+            @NonNull Meta meta, @Nullable Uri replace) {
+        Context app = context.getApplicationContext();
+        Bitmap working = cropMutable(rendered, aspectRatio);
+        boolean upright = mirror || (watermark && rotationDegrees != 0);
+        if (upright) {
+            working = rotate(working, rotationDegrees);
+            if (!working.isMutable()) {
+                Bitmap c = working.copy(Bitmap.Config.ARGB_8888, true);
+                working.recycle();
+                working = c;
+            }
+        }
+        if (meta.chromaNr > 0f) {
+            long t = android.os.SystemClock.uptimeMillis();
+            ChromaDenoise.apply(working, meta.chromaNr);
+            Log.d(TAG, "chroma " + (android.os.SystemClock.uptimeMillis() - t) + "ms");
+        }
+        if (meta.sharpen > 0f) {
+            long t = android.os.SystemClock.uptimeMillis();
+            DetailSharpen.apply(working, meta.sharpen);
+            Log.d(TAG, "sharpen " + (android.os.SystemClock.uptimeMillis() - t) + "ms");
+        }
+        if (mirror) {
+            working = mirrorX(working);
+        }
+        if (watermark) {
+            working = drawWatermark(app, working);
+        }
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        working.compress(Bitmap.CompressFormat.JPEG, jpegQuality, bos);
+        working.recycle();
+        byte[] jpeg = bos.toByteArray();
+        String name = (meta.baseName != null ? meta.baseName : newBaseName()) + ".jpg";
+        Uri uri = null;
+        try {
+            ContentResolver resolver = app.getContentResolver();
+            ContentValues values = new ContentValues();
+            if (replace != null) {
+                // the stand-in already sits in the gallery: swap its pixels
+                uri = replace;
+                try (OutputStream os = resolver.openOutputStream(uri, "wt")) {
+                    if (os == null) {
+                        return new Result(null, false);
+                    }
+                    os.write(jpeg);
+                }
+                writeExif(resolver, uri, lat, lon,
+                        exifFromDegrees(upright ? 0 : rotationDegrees), meta);
+                return new Result(uri, true);
+            }
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_DCIM + File.separator + ALBUM);
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                return new Result(null, false);
+            }
+            try (OutputStream os = resolver.openOutputStream(uri)) {
+                if (os == null) {
+                    return new Result(null, false);
+                }
+                os.write(jpeg);
+            }
+            writeExif(resolver, uri, lat, lon, exifFromDegrees(upright ? 0 : rotationDegrees),
+                    meta);
+            values.clear();
+            values.put(MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            return new Result(uri, true);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to save rendered photo", t);
+            if (uri != null) {
+                try {
+                    app.getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {
+                }
+            }
+            return new Result(null, false);
+        }
+    }
+
+    /**
+     * The instant stand-in: the viewfinder frame at the shutter, already
+     * upright and framed like the photo, saved as the photo's file so the
+     * gallery and thumbnail have it at once. The developed photo overwrites
+     * it in place.
+     */
+    @Nullable
+    public static Uri savePlaceholder(@NonNull Context context, @NonNull Bitmap frame,
+            @Nullable String baseName) {
+        try {
+            ContentResolver resolver = context.getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                    (baseName != null ? baseName : newBaseName()) + ".jpg");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_DCIM + File.separator + ALBUM);
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                return null;
+            }
+            try (OutputStream os = resolver.openOutputStream(uri)) {
+                if (os == null) {
+                    return null;
+                }
+                blurred(frame).compress(Bitmap.CompressFormat.JPEG, 85, os);
+            }
+            values.clear();
+            values.put(MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            return uri;
+        } catch (Throwable t) {
+            Log.w(TAG, "stand-in failed", t);
+            return null;
+        }
+    }
+
+    /**
+     * A soft, slightly dimmed version of the frame: reads at a glance as
+     * "still developing", never as a bad photo. Down to ~48 px wide and back
+     * up twice gives a smooth, banding-free blur for nothing.
+     */
+    private static Bitmap blurred(Bitmap src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        int sw = 48;
+        int sh = Math.max(1, Math.round(h * 48f / w));
+        Bitmap tiny = Bitmap.createScaledBitmap(src, sw, sh, true);
+        Bitmap mid = Bitmap.createScaledBitmap(tiny, sw * 4, sh * 4, true);
+        Bitmap tiny2 = Bitmap.createScaledBitmap(mid, sw, sh, true);
+        Bitmap out = Bitmap.createScaledBitmap(tiny2, Math.min(w, 1080),
+                Math.round(Math.min(w, 1080) * (float) h / w), true);
+        Bitmap mutable = out.isMutable() ? out : out.copy(Bitmap.Config.ARGB_8888, true);
+        new Canvas(mutable).drawColor(0x33000000);
+        return mutable;
+    }
+
+    /** Centre crop into a fresh mutable bitmap, recycling the source. */
+    private static Bitmap cropMutable(Bitmap src, String aspectRatio) {
+        Bitmap view = cropToRatio(src, aspectRatio);
+        if (view == src) {
+            if (src.isMutable()) {
+                return src;
+            }
+            Bitmap c = src.copy(Bitmap.Config.ARGB_8888, true);
+            src.recycle();
+            return c;
+        }
+        Bitmap c = view.isMutable() ? view : view.copy(Bitmap.Config.ARGB_8888, true);
+        if (c != view) {
+            view.recycle();
+        }
+        src.recycle();
+        return c;
+    }
+
+    /** Copies a temporary DNG into the gallery next to the photo. */
+    @Nullable
+    public static Uri saveDng(@NonNull Context context, @NonNull File dng,
+            @NonNull String baseName) {
+        try {
+            ContentResolver resolver = context.getContentResolver();
+            ContentValues values = dngValues(baseName);
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                return null;
+            }
+            try (InputStream in = new java.io.FileInputStream(dng);
+                 OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) {
+                    return null;
+                }
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            }
+            values.clear();
+            values.put(MediaStore.Images.Media.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            return uri;
+        } catch (Throwable t) {
+            Log.w(TAG, "DNG copy failed", t);
+            return null;
+        }
+    }
+
+    /** MediaStore target for a RAW (DNG) capture sharing the JPEG's name. */
+    @NonNull
+    public static ContentValues dngValues(@NonNull String baseName) {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, baseName + ".dng");
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/x-adobe-dng");
+        values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                Environment.DIRECTORY_DCIM + File.separator + ALBUM);
+        values.put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis());
+        return values;
     }
 
     /** Copy a captured video file into DCIM/Camera and return its Uri. */

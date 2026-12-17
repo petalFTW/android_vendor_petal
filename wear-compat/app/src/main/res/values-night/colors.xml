@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <color name="canvas">#0A0B10</color>
+    <color name="surface">#191B23</color>
+    <color name="text_primary">#F5F5F8</color>
+    <color name="text_secondary">#B9BAC4</color>
+    <color name="accent">#B9A5FF</color>
+    <color name="on_accent">#1A1433</color>
+    <color name="accent_text">#B9A5FF</color>
+    <color name="accent_container">#3B3156</color>
+    <color name="outline">#33FFFFFF</color>
+    <color name="error">#FFB4AB</color>
+</resources>

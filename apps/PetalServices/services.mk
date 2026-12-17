@@ -6,6 +6,5 @@ PRODUCT_PACKAGES += \
     PetalGooglePlayStoreApk \
     petal-services-features.xml \
     petal-microg-signature-permissions.xml \
-    PetalGsfStub \
-    PetalGoogleGsfApk \
+    PetalGsf \
     PetalMicrogApks

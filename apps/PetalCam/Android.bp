@@ -15,12 +15,25 @@
 //
 
 // petalOS camera. camerax on whatever hal is there, oem bits are found at runtime
+cc_library_shared {
+    name: "libpetalcam",
+    product_specific: true,
+    sdk_version: "34",
+    min_sdk_version: "34",
+    stl: "libc++_static",
+    srcs: ["jni/petaljni.cpp"],
+    header_libs: ["jni_headers"],
+    shared_libs: ["liblog", "libdl"],
+    cppflags: ["-fexceptions", "-fvisibility=hidden"],
+}
+
 android_app {
     name: "PetalCam",
 
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
-    asset_dirs: ["assets"],
+    asset_dirs: ["assets", "rom-assets"],
+    jni_libs: ["libpetalcam"],
     manifest: "AndroidManifest.xml",
 
     sdk_version: "36",

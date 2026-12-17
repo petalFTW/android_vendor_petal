@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<permissions>
+    <library name="com.google.android.wearable"
+             file="/system/framework/petal-wear-compat.jar"
+             min-device-sdk="35" />
+</permissions>

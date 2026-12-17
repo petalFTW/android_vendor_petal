@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- package name is load bearing: petal microG only trusts <pkg>.petalwear aliases this package installed -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.petalos.wearcompat.launcher"
+    android:versionCode="4"
+    android:versionName="1.0">
+
+    <uses-permission android:name="android.permission.MANAGE_USERS" />
+    <uses-permission android:name="android.permission.CREATE_USERS" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <!-- platform-signed only; install-existing into the watch profile on builds that don't pre-install -->
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <!-- fallback when INSTALL_PACKAGES isn't granted (adb-installed build): system confirm prompt -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_watch"
+        android:theme="@style/Theme.PetalWatch"
+        android:supportsRtl="true">
+
+        <activity
+            android:name="org.petalos.wearcompat.watch.WatchHomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "open with" / share a wear apk straight in -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+        </activity>
+
+        <!-- wear apps ask wear os home for this; on a phone nobody answers and they crash -->
+        <activity
+            android:name="org.petalos.wearcompat.watch.WatchAccountsActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.google.android.clockwork.home.accounts.ADD_ACCOUNTS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- runs INSIDE the watch profile; the phone-side app binds it cross-user (same app only, not exported) -->
+        <service
+            android:name="org.petalos.wearcompat.watch.WatchAgentService"
+            android:exported="false" />
+
+        <receiver
+            android:name="org.petalos.wearcompat.watch.WatchAgentService$InstallResult"
+            android:exported="false" />
+    </application>
+</manifest>

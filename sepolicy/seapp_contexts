@@ -6,3 +6,6 @@
 user=_app seinfo=platform name=com.google.android.gms domain=petal_microg_app type=app_data_file levelFrom=user
 user=_app seinfo=platform name=com.google.android.gms.* domain=petal_microg_app type=app_data_file levelFrom=user
 user=_app seinfo=platform name=com.google.android.gms:* domain=petal_microg_app type=app_data_file levelFrom=user
+
+# Petal microG Companion loads DroidGuard in Vending's main process for Express Integrity.
+user=_app seinfo=platform name=com.android.vending domain=petal_microg_app type=app_data_file levelFrom=user

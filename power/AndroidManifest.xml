@@ -18,7 +18,7 @@
     <application
         android:defaultToDeviceProtectedStorage="true"
         android:directBootAware="true"
-        android:label="petalOS Idle Power">
+        android:label="petalOS Surge Core">
 
         <!-- systemui relays screen/unlock/doze here and it's NOT uid 1000, so exported=false
              bounced every single one. DEVICE_POWER keeps randos out -->

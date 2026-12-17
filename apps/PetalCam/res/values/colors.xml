@@ -8,8 +8,8 @@
 -->
 <resources>
     <!-- Viewfinder chrome -->
-    <color name="cam_void">#FF05060A</color>
-    <color name="cam_void_soft">#FF0B0D14</color>
+    <color name="cam_void">#FF000000</color>
+    <color name="cam_void_soft">#FF000000</color>
     <color name="cam_scrim_top">#B3000000</color>
     <color name="cam_scrim_bottom">#CC000000</color>
 
@@ -57,4 +57,13 @@
     <color name="petal_window_base">#FFF6F6FA</color>
     <color name="petal_text_secondary">#99000000</color>
     <color name="petal_ripple">#247C5CFF</color>
+
+    <!-- Frosted glass (v2): a white haze over the blurred viewfinder -->
+    <color name="cam_frost_tint">#24FFFFFF</color>
+    <color name="cam_frost_tint_strong">#38181A22</color>
+    <color name="cam_frost_rim_top">#66FFFFFF</color>
+    <color name="cam_frost_rim_bottom">#1AFFFFFF</color>
+    <color name="cam_segment_track">#1FFFFFFF</color>
+    <color name="cam_segment_thumb">#40FFFFFF</color>
+    <color name="cam_badge_on">#FFFFD66B</color>
 </resources>

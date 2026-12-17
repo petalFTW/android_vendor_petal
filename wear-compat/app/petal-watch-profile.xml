@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- what the watch profile needs from day one: our agent, microG (the watch node) and its companion -->
+<config>
+    <install-in-user-type package="org.petalos.wearcompat.launcher">
+        <install-in user-type="SYSTEM" />
+        <install-in user-type="FULL" />
+        <install-in user-type="org.petalos.profile.WATCH" />
+    </install-in-user-type>
+    <install-in-user-type package="com.google.android.gms">
+        <install-in user-type="org.petalos.profile.WATCH" />
+    </install-in-user-type>
+    <install-in-user-type package="com.android.vending">
+        <install-in user-type="org.petalos.profile.WATCH" />
+    </install-in-user-type>
+    <install-in-user-type package="com.google.android.gsf">
+        <install-in user-type="org.petalos.profile.WATCH" />
+    </install-in-user-type>
+</config>

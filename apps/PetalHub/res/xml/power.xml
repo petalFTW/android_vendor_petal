@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceCategory android:title="@string/surge_core_category">
+        <SwitchPreferenceCompat
+            android:key="petal_surge_core_enabled"
+            android:title="@string/surge_core_enabled_title"
+            android:summary="@string/surge_core_enabled_summary" />
+        <SwitchPreferenceCompat
+            android:key="petal_surge_core_light_floor"
+            android:dependency="petal_surge_core_enabled"
+            android:title="@string/surge_core_light_floor_title"
+            android:summary="@string/surge_core_light_floor_summary" />
+        <Preference
+            android:key="surge_core_status"
+            android:selectable="false"
+            android:title="@string/surge_core_status_title" />
+        <ListPreference
+            android:key="petal_refresh_mode"
+            android:title="@string/surge_refresh_mode_title"
+            android:entries="@array/surge_refresh_mode_entries"
+            android:entryValues="@array/surge_refresh_mode_values" />
+        <MultiSelectListPreference
+            android:key="petal_refresh_60_packages"
+            android:title="@string/surge_refresh_apps_title" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/screen_dithering_title">
         <SwitchPreferenceCompat
             android:key="petal_screen_dither_enabled"
@@ -33,6 +56,17 @@
             android:title="@string/screen_dithering_percent_title"
             android:entries="@array/screen_dithering_percent_entries"
             android:entryValues="@array/screen_dithering_percent_values" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/power_deep_sleep_category">
+        <ListPreference
+            android:key="petal_screen_off_doze_min"
+            android:title="@string/power_deep_sleep_title"
+            android:entries="@array/power_deep_sleep_entries"
+            android:entryValues="@array/power_deep_sleep_values" />
+        <SwitchPreferenceCompat
+            android:key="petal_smart_5g"
+            android:title="@string/power_smart_5g_title"
+            android:summary="@string/power_smart_5g_summary" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/power_policy_enabled_title">
         <SwitchPreferenceCompat

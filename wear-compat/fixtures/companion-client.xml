@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="org.petalos.wearfixture.companion.client" android:versionCode="2">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <uses-permission android:name="org.petalos.wearfixture.companion.permission.BIND_PEER" />
+    <queries>
+        <package android:name="org.petalos.wearfixture.companion.peer" />
+    </queries>
+    <application android:label="Companion handoff demo" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="org.petalos.wearfixture.CompanionClientActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

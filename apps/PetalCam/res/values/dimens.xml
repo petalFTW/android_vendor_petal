@@ -25,4 +25,5 @@
     <dimen name="cam_zoom_chip_active">48dp</dimen>
 
     <dimen name="cam_edge_pad">26dp</dimen>
+    <dimen name="cam_pro_side_width">168dp</dimen>
 </resources>

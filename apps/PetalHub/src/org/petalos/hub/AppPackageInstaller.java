@@ -136,8 +136,8 @@ final class AppPackageInstaller {
                     }
                     parent.addChildSessionId(id);
                 }
-                // gsf only rides with google's bundle, petal microG doesnt want the shim
-                if (packages.containsKey("com.google.android.gsf")) {
+                // google's bundle only (petal microG doesnt want the shim)
+                if (fromGoogleBundle(packages)) {
                     // wake the shim before the freshly installed Google process starts
                     mContext.getPackageManager().setApplicationEnabledSetting(
                             "app.grapheneos.gmscompat", PackageManager.COMPONENT_ENABLED_STATE_ENABLED, 0);
@@ -150,6 +150,12 @@ final class AppPackageInstaller {
             }
             mContext.getMainExecutor().execute(() -> mCallback.onFinished(false, e.toString()));
         }
+    }
+
+    static boolean fromGoogleBundle(Map<String, File[]> packages) {
+        File[] gms = packages.get("com.google.android.gms");
+        return gms != null && gms.length > 0
+                && gms[0].getPath().startsWith("/product/etc/petal/services/google/");
     }
 
     private PendingIntent statusIntent(int requestCode) {

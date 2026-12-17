@@ -1,55 +1,88 @@
 /*
  * Copyright (C) 2026 petalOS
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 package org.petalos.cam.ui;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import androidx.annotation.NonNull;
+
+import org.petalos.cam.R;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Pro mode glass panel. Rows are created at runtime by the activity from the
- * device's real Camera2 ranges, so the controls always match the hardware.
- * Values are shown live next to each label.
+ * Pro mode, built so the picture stays visible.
+ *
+ *  - A slim rail on the right edge holds one chip per control (ISO, shutter,
+ *    focus, WB). Each chip shows the live value; "A" in front means the
+ *    camera is choosing it, a yellow value means you fixed it.
+ *  - Tap a chip to open one slider for it in a strip at the bottom of the
+ *    frame, with an AUTO button. Tap the chip again (or the picture) to
+ *    put the slider away.
+ *
+ * The container itself is see-through and never takes touches; only the
+ * rail and the slider strip do.
  */
-public class ProPanelView extends PetalGlassLayout {
+public class ProPanelView extends FrameLayout {
 
-    public interface OnProChangeListener {
-        void onProChanged(String key, int value);
+    /** The activity owns the values and their meaning; this view only shows them. */
+    public interface Host {
+        /** Slider moved by the user, progress 0..100. */
+        void onProProgress(@NonNull String key, int progress);
+
+        /** AUTO tapped for this control. */
+        void onProAuto(@NonNull String key);
+
+        /** Slider position that matches the current (manual or live auto) value. */
+        int proProgress(@NonNull String key);
+
+        /** Short value text, e.g. "800", "1/125", "∞", "Daylight". */
+        @NonNull
+        String proValue(@NonNull String key);
+
+        boolean proIsAuto(@NonNull String key);
+
+        /** One-line explanation shown above the slider. */
+        @NonNull
+        String proHint(@NonNull String key);
     }
 
-    /** Formats a raw control value for display (e.g. nanoseconds to "1/250"). */
-    public interface ValueFormatter {
-        String format(int value);
+    private static final class Control {
+        String key;
+        String label;
+        TextView chipLabel;
+        TextView chipValue;
+        View chip;
     }
 
-    private final LinearLayout mRows;
-    private final Map<String, TextView> mValueLabels = new LinkedHashMap<>();
-    private final Map<String, String> mSuffix = new LinkedHashMap<>();
-    private final Map<String, ValueFormatter> mFormatters = new LinkedHashMap<>();
-    private OnProChangeListener mListener;
+    private final List<Control> mControls = new ArrayList<>();
+    private final LinearLayout mRailRows;
+    private final PetalGlassLayout mRail;
+    private final PetalGlassLayout mDial;
+    private final TextView mDialTitle;
+    private final TextView mDialValue;
+    private final TextView mDialHint;
+    private final TextView mDialAuto;
+    private final SeekBar mDialBar;
+    private final float mDp;
+    private Host mHost;
+    private String mOpen;
+    private boolean mBinding;
 
     public ProPanelView(Context context) {
         this(context, null);
@@ -57,96 +90,75 @@ public class ProPanelView extends PetalGlassLayout {
 
     public ProPanelView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        int pad = (int) (14 * getResources().getDisplayMetrics().density);
-        mRows = new LinearLayout(context);
-        mRows.setOrientation(LinearLayout.VERTICAL);
-        mRows.setPadding(pad, pad, pad, pad);
-        addView(mRows, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        mDp = getResources().getDisplayMetrics().density;
+        int frost = context.getColor(R.color.cam_frost_tint_strong);
+        int rimTop = context.getColor(R.color.cam_frost_rim_top);
+        int rimBottom = context.getColor(R.color.cam_frost_rim_bottom);
+
+        // ---- rail
+        mRail = new PetalGlassLayout(context);
+        mRail.setCornerRadius(24 * mDp);
+        mRail.setGlassTint(frost);
+        mRail.glass().setRim(rimTop, rimBottom);
+        mRail.setClickable(true);
+        mRailRows = new LinearLayout(context);
+        mRailRows.setOrientation(LinearLayout.VERTICAL);
+        mRailRows.setPadding(dp(4), dp(6), dp(4), dp(6));
+        mRail.addView(mRailRows, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-    }
+        LayoutParams railLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL);
+        addView(mRail, railLp);
 
-    public void setOnProChangeListener(OnProChangeListener l) {
-        mListener = l;
-    }
+        // ---- slider strip
+        mDial = new PetalGlassLayout(context);
+        mDial.setCornerRadius(24 * mDp);
+        mDial.setGlassTint(frost);
+        mDial.glass().setRim(rimTop, rimBottom);
+        mDial.setClickable(true);
+        mDial.setVisibility(GONE);
+        LinearLayout dialCol = new LinearLayout(context);
+        dialCol.setOrientation(LinearLayout.VERTICAL);
+        dialCol.setPadding(dp(16), dp(10), dp(10), dp(8));
 
-    public void clearControls() {
-        mRows.removeAllViews();
-        mValueLabels.clear();
-        mSuffix.clear();
-        mFormatters.clear();
-    }
-
-    public void addControl(String key, String label, String suffix,
-            int min, int max, int initial) {
-        addControl(key, label, suffix, min, max, initial, null);
-    }
-
-    /**
-     * Adds a manual control row.
-     *
-     * @param key       identifier echoed back through the listener.
-     * @param label     human label (e.g. "ISO").
-     * @param suffix    unit suffix appended to the live value (may be empty).
-     * @param min       minimum value.
-     * @param max       maximum value.
-     * @param initial   starting value.
-     * @param formatter optional custom value formatter.
-     */
-    public void addControl(String key, String label, String suffix,
-            int min, int max, int initial, ValueFormatter formatter) {
-        Context ctx = getContext();
-        float density = getResources().getDisplayMetrics().density;
-        if (formatter != null) {
-            mFormatters.put(key, formatter);
-        }
-
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = (int) (10 * density);
-        row.setLayoutParams(rowLp);
-
-        LinearLayout header = new LinearLayout(ctx);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView name = new TextView(ctx);
-        name.setText(label);
-        name.setTextColor(0xCCFFFFFF);
-        name.setTextSize(11f);
-        name.setLetterSpacing(0.12f);
-        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0,
+        LinearLayout head = new LinearLayout(context);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        mDialTitle = text(12, 0xCCFFFFFF, false);
+        mDialTitle.setLetterSpacing(0.1f);
+        head.addView(mDialTitle);
+        mDialValue = text(16, 0xFFFFFFFF, true);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        header.addView(name, nameLp);
+        vlp.setMarginStart(dp(10));
+        head.addView(mDialValue, vlp);
+        mDialAuto = text(12, 0xFFFFFFFF, true);
+        mDialAuto.setText("AUTO");
+        mDialAuto.setLetterSpacing(0.1f);
+        mDialAuto.setGravity(Gravity.CENTER);
+        mDialAuto.setPadding(dp(14), 0, dp(14), 0);
+        mDialAuto.setMinHeight(dp(34));
+        mDialAuto.setBackgroundResource(R.drawable.cam_chip_background);
+        mDialAuto.setOnClickListener(v -> {
+            if (mOpen != null && mHost != null) {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                mHost.onProAuto(mOpen);
+                refresh();
+            }
+        });
+        head.addView(mDialAuto);
+        dialCol.addView(head);
 
-        TextView value = new TextView(ctx);
-        value.setTextColor(0xFFFFFFFF);
-        value.setTextSize(11f);
-        value.setGravity(Gravity.END);
-        header.addView(value);
-        mValueLabels.put(key, value);
-        mSuffix.put(key, suffix == null ? "" : suffix);
-        updateValue(key, initial);
-
-        row.addView(header);
-
-        SeekBar bar = new SeekBar(ctx);
-        bar.setMax(Math.max(1, max - min));
-        bar.setProgress(Math.max(0, Math.min(max - min, initial - min)));
-        bar.getProgressDrawable().setColorFilter(0xFFFFC46B, PorterDuff.Mode.SRC_IN);
-        bar.getThumb().setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (28 * density));
-        row.addView(bar, barLp);
-
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        mDialBar = new SeekBar(context);
+        mDialBar.setMax(100);
+        mDialBar.getThumb().setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
+        mDialBar.setPadding(dp(8), 0, dp(8), 0);
+        mDialBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int v = min + progress;
-                updateValue(key, v);
-                if (fromUser && mListener != null) {
-                    mListener.onProChanged(key, v);
+                if (fromUser && !mBinding && mOpen != null && mHost != null) {
+                    mHost.onProProgress(mOpen, progress);
+                    refresh();
                 }
             }
 
@@ -158,20 +170,155 @@ public class ProPanelView extends PetalGlassLayout {
             public void onStopTrackingTouch(SeekBar seekBar) {
             }
         });
+        dialCol.addView(mDialBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
 
-        mRows.addView(row);
+        mDialHint = text(11, 0x99FFFFFF, false);
+        mDialHint.setPadding(0, 0, dp(6), dp(2));
+        dialCol.addView(mDialHint);
+
+        mDial.addView(dialCol, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        LayoutParams dialLp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        // keep clear of the rail so neither covers the other
+        dialLp.setMarginStart(dp(4));
+        dialLp.setMarginEnd(dp(80));
+        addView(mDial, dialLp);
     }
 
-    private void updateValue(String key, int v) {
-        TextView label = mValueLabels.get(key);
-        if (label != null) {
-            ValueFormatter formatter = mFormatters.get(key);
-            if (formatter != null) {
-                label.setText(formatter.format(v));
+    public void setHost(Host host) {
+        mHost = host;
+    }
+
+    public void clearControls() {
+        mControls.clear();
+        mRailRows.removeAllViews();
+        closeDial();
+    }
+
+    public void addControl(@NonNull String key, @NonNull String label) {
+        Control c = new Control();
+        c.key = key;
+        c.label = label;
+        LinearLayout chip = new LinearLayout(getContext());
+        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setGravity(Gravity.CENTER);
+        chip.setMinimumWidth(dp(62));
+        chip.setMinimumHeight(dp(52));
+        chip.setPadding(dp(6), dp(4), dp(6), dp(4));
+        chip.setBackgroundResource(R.drawable.cam_pill_button);
+        c.chipLabel = text(10, 0x99FFFFFF, false);
+        c.chipLabel.setText(label);
+        c.chipLabel.setLetterSpacing(0.1f);
+        c.chipLabel.setGravity(Gravity.CENTER);
+        c.chipValue = text(13, 0xFFFFFFFF, true);
+        c.chipValue.setGravity(Gravity.CENTER);
+        c.chipValue.setSingleLine(true);
+        chip.addView(c.chipLabel);
+        chip.addView(c.chipValue);
+        chip.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (key.equals(mOpen)) {
+                closeDial();
             } else {
-                String suffix = mSuffix.get(key);
-                label.setText(v + (suffix == null ? "" : suffix));
+                openDial(key);
+            }
+        });
+        c.chip = chip;
+        mControls.add(c);
+        mRailRows.addView(chip, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        refresh();
+    }
+
+    public boolean isDialOpen() {
+        return mOpen != null;
+    }
+
+    public void closeDial() {
+        mOpen = null;
+        if (mDial.getVisibility() == VISIBLE) {
+            mDial.animate().cancel();
+            mDial.animate().alpha(0f).translationY(dp(12)).setDuration(160)
+                    .withEndAction(() -> mDial.setVisibility(GONE)).start();
+        }
+        refresh();
+    }
+
+    private void openDial(String key) {
+        mOpen = key;
+        mDial.animate().cancel();
+        if (mDial.getVisibility() != VISIBLE) {
+            mDial.setVisibility(VISIBLE);
+            mDial.setAlpha(0f);
+            mDial.setTranslationY(dp(12));
+            mDial.animate().alpha(1f).translationY(0f).setDuration(200).start();
+        }
+        refresh();
+    }
+
+    /** Re-reads every value from the host; cheap, call it whenever things change. */
+    public void refresh() {
+        if (mHost == null) {
+            return;
+        }
+        for (Control c : mControls) {
+            boolean auto = mHost.proIsAuto(c.key);
+            String v = mHost.proValue(c.key);
+            c.chipValue.setText(auto ? "A " + v : v);
+            c.chipValue.setTextColor(auto ? 0xFFFFFFFF : getContext().getColor(R.color.cam_badge_on));
+            c.chip.setSelected(c.key.equals(mOpen));
+            c.chip.setAlpha(mOpen == null || c.key.equals(mOpen) ? 1f : 0.7f);
+            c.chip.setBackgroundResource(c.key.equals(mOpen)
+                    ? R.drawable.cam_chip_background : R.drawable.cam_pill_button);
+        }
+        if (mOpen != null) {
+            Control c = find(mOpen);
+            boolean auto = mHost.proIsAuto(mOpen);
+            mDialTitle.setText(c != null ? c.label : mOpen.toUpperCase());
+            mDialValue.setText(mHost.proValue(mOpen));
+            mDialValue.setTextColor(auto ? 0xFFFFFFFF
+                    : getContext().getColor(R.color.cam_badge_on));
+            mDialHint.setText(mHost.proHint(mOpen));
+            mDialAuto.setAlpha(auto ? 0.45f : 1f);
+            mDialAuto.setText(auto ? "AUTO ✓" : "AUTO");
+            if (!mDialBar.isPressed()) {
+                mBinding = true;
+                mDialBar.setProgress(mHost.proProgress(mOpen));
+                mBinding = false;
             }
         }
+    }
+
+    private Control find(String key) {
+        for (Control c : mControls) {
+            if (c.key.equals(key)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** Lifts the slider strip clear of the rail's lower edge on short screens. */
+    public void setDialBottomInset(int px) {
+        LayoutParams lp = (LayoutParams) mDial.getLayoutParams();
+        if (lp.bottomMargin != px) {
+            lp.bottomMargin = px;
+            mDial.setLayoutParams(lp);
+        }
+    }
+
+    private TextView text(int sp, int color, boolean bold) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(getResources().getFont(R.font.petal_rubik),
+                bold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        return t;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * mDp);
     }
 }

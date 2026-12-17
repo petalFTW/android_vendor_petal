@@ -93,9 +93,28 @@
     <string name="proton4a_debug_failed">Self-test failed: %1$s</string>
     <string name="depth_studio_title">Depth Studio</string>
     <string name="depth_studio_summary">3D subject wallpaper and depth clock editor</string>
-    <string name="category_power">Battery and idle</string>
-    <string name="power_summary">Control reversible screen-off restrictions</string>
-    <string name="power_policy_enabled_title">Idle optimization</string>
+    <string name="category_power">petalOS Surge Core</string>
+    <string name="power_summary">Short speed bursts when you need them, deep sleep when you don\'t</string>
+    <string name="surge_core_category">petalOS Surge Core</string>
+    <string name="surge_core_enabled_title">Surge boosts</string>
+    <string name="surge_core_enabled_summary">Speeds up app launches, unlocks, rotation and scrolling for a moment, then puts everything back. Never runs while the screen is off.</string>
+    <string name="surge_core_light_floor_title">Extra clocks while touching</string>
+    <string name="surge_core_light_floor_summary">Raises the minimum CPU speed while your finger is on the screen. Smoother scrolling, uses more battery.</string>
+    <string name="surge_core_status_title">Status</string>
+    <string name="surge_refresh_mode_title">Display refresh</string>
+    <string name="surge_refresh_standard_summary">Standard: the apps below run at 60Hz, everything else up to 120Hz. Still screens drop to 60Hz on their own.</string>
+    <string name="surge_refresh_optimised_summary">Optimised+: every app runs at 60Hz. Only the home screen, system UI, Settings, Hub and your Game Mode games get 120Hz.</string>
+    <string name="surge_refresh_apps_title">Apps held at 60Hz</string>
+    <string name="surge_refresh_apps_count">%1$d apps capped at 60Hz</string>
+    <string name="surge_refresh_apps_none">None. Every app can use 120Hz.</string>
+    <string name="surge_refresh_apps_all">Optimised+ already caps every app</string>
+    <string name="surge_core_status_active">Active</string>
+    <string name="surge_core_status_off">Off</string>
+    <string name="surge_core_status_starting">Starts shortly after boot</string>
+    <string name="surge_core_status_tripped">Paused itself after the system restarted several times. Turn Surge boosts off and on to try again.</string>
+    <string name="surge_core_status_errors">Paused itself after repeated errors. Reboot to try again.</string>
+    <string name="surge_core_status_unsupported">Not supported on this CPU</string>
+    <string name="power_policy_enabled_title">Surge Core idle sleep</string>
     <string name="power_policy_enabled_summary">Puts background apps to sleep once the screen has been off for a while. Glancing at the screen doesn\'t undo it, unlocking does.</string>
     <string name="power_status_title">Right now</string>
     <string name="power_status_off">Off</string>
@@ -220,6 +239,26 @@
         <item>Follow notification appearance</item>
     </string-array>
     <string-array name="aod_popup_style_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <string name="statusbar_layout_title">Status bar layout</string>
+    <string name="statusbar_layout_halo_summary">Halo: time, notifications and system icons gather around the camera, leaving the corners for the island. New notifications bounce in.</string>
+    <string name="statusbar_layout_classic_summary">Classic: icons sit at the screen edges. The island hides them when it covers them.</string>
+    <string-array name="statusbar_layout_entries">
+        <item>Halo</item>
+        <item>Classic</item>
+    </string-array>
+    <string-array name="statusbar_layout_values" translatable="false">
+        <item>1</item>
+        <item>0</item>
+    </string-array>
+    <string name="charge_anim_title">Charging animation</string>
+    <string-array name="charge_anim_entries">
+        <item>Off</item>
+        <item>Pop-out ring</item>
+    </string-array>
+    <string-array name="charge_anim_values" translatable="false">
         <item>0</item>
         <item>1</item>
     </string-array>
@@ -355,4 +394,9 @@
     <string name="wm_picker_missing">No contacts app is available</string>
     <string name="wm_contact_read_failed">Could not read the selected contact</string>
     <string name="wm_allow_summary">Choose the redaction style here, then use the Work mode Quick Settings tile to turn it on or off. Selected apps and identified contacts stay fully readable, including in the Island.</string>
+    <string name="power_deep_sleep_category">Deep sleep</string>
+    <string name="power_deep_sleep_title">Deep sleep after screen off</string>
+    <string name="power_deep_sleep_summary">%s. Skips the stay-still check so Doze still kicks in while it\'s in your pocket. Off while charging.</string>
+    <string name="power_smart_5g_title">Smart 5G</string>
+    <string name="power_smart_5g_summary">Drops to 4G a minute after the screen turns off, 5G comes back when you turn it on. Calls and hotspot keep 5G.</string>
 </resources>

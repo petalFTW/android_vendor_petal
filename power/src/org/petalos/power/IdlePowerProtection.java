@@ -41,7 +41,7 @@ final class IdlePowerProtection {
             }
             return exemptions.isAllowListed(pkg, true);
         } catch (PackageManager.NameNotFoundException | RuntimeException failure) {
-            Log.w("PetalIdlePower", "Skipping unresolved idle target " + pkg, failure);
+            Log.w("PetalSurgeIdle", "Skipping unresolved idle target " + pkg, failure);
             return true;
         }
     }

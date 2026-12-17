@@ -43,12 +43,13 @@ public final class CarLink {
         context.stopService(new Intent(context, ProjectionService.class));
     }
 
-    // 13+ pings HeadUnitPresenceService when the car bt comes and goes
-    static boolean observe(Context context, String address) {
+    // presence observing = system_server ble scanning for the car 24/7, ate ~150mAh a day.
+    // we're uid system, the acl receiver already starts us. so kill any old observe and never start one
+    static void quiet(Context context) {
+        String address = address(context);
         CompanionDeviceManager cdm = manager(context);
-        if (cdm == null || Build.VERSION.SDK_INT < 33) return false;
-        try { cdm.startObservingDevicePresence(address); return true; }
-        catch (RuntimeException e) { return false; }
+        if (address == null || cdm == null || Build.VERSION.SDK_INT < 31) return;
+        try { cdm.stopObservingDevicePresence(address); } catch (RuntimeException ignored) { }
     }
     static boolean associated(Context context, String address) {
         CompanionDeviceManager cdm = manager(context);

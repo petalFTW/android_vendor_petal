@@ -1,0 +1,314 @@
+message iysp {
+  message c = 1; -> iyso
+  message d = 2; -> jndp
+}
+message iysr {
+  message c = 1; -> iysq
+  message d = 2; -> jndp
+}
+message jagm {
+  repeated message b = 1; -> jagl
+  repeated message c = 2; -> iyzo
+  repeated message d = 3; -> jagh
+  repeated message e = 4; -> jage
+  message f = 5; -> jnic
+}
+message iyso {
+  int64 c = 1;
+  message d = 2; -> iysl
+  message e = 3; -> iysl
+  enum f = 6;
+  repeated(packed) enum g = 7;
+  repeated message h = 8; -> iysl
+  repeated message i = 9; -> iysn
+  int64 j = 10;
+  string k = 11;
+  enum l = 12;
+  message m = 13; -> iysk
+}
+// jndp: not in this dex
+message iysq {
+  message c = 1; -> iyju
+  int64 d = 2;
+}
+message jagl {
+  enum c = 1;
+  string d = 2;
+  int64 e = 3;
+  message f = 4; -> jagv
+  enum g = 5;
+  int64 h = 6;
+  message i = 7; -> jagk
+}
+message iyzo {
+  string e = 1;
+  repeated string f = 2;
+  message g = 3; -> izcx
+  enum h = 4;
+  message i = 5; -> izmx
+  message j = 6; -> iyyz
+  repeated message k = 7; -> iyyz
+  message l = 9; -> iyzb
+  message m = 10; -> iyzh
+  bool n = 11;
+  oneof message oneof0 = 12; -> iyzn
+  enum o = 13;
+  repeated message p = 14; -> iyzp
+  repeated message q = 15; -> iyzk
+  enum r = 16;
+  oneof message oneof0 = 17; -> iyzi
+  string s = 18;
+  string t = 19;
+}
+message jagh {
+  repeated(packed) enum c = 1;
+  string d = 2;
+}
+message jage {
+  enum c = 1;
+  string d = 2;
+  string e = 3;
+  string f = 5;
+  message g = 7; -> izmx
+}
+// jnic: not in this dex
+message iysl {
+  string b = 1;
+  string c = 2;
+  string d = 3;
+  enum e = 4;
+}
+message iysn {
+  string b = 1;
+  string c = 2;
+}
+message iysk {
+  string b = 1;
+  string c = 2;
+  uint64 d = 3;
+  string e = 4;
+  string f = 5;
+}
+message iyju {
+  int32 b = 1;
+  string c = 2;
+  string d = 3;
+  repeated message e = 4; -> jndp
+  string f = 5;
+}
+// jagv: not in this dex
+message jagk {
+  enum b = 1;
+}
+message izcx {
+  repeated(packed) enum c = 1;
+  message d = 2; -> izcq
+  message e = 3; -> izct
+  repeated message f = 4; -> izcp
+  repeated message g = 7; -> izck
+}
+// izmx: not in this dex
+message iyyz {
+  message d = 1; -> izmz
+  oneof enum oneof0 = 2;
+  oneof message oneof0 = 3; -> iyzu
+}
+message iyzb {
+  message c = 1; -> iyjq
+  message d = 2; -> iyjq
+}
+message iyzh {
+  enum e = 2;
+  message f = 3; -> iyza
+  oneof message oneof0 = 4; -> iyza
+  oneof message oneof0 = 5; -> iyzg
+}
+message iyzn {
+  enum b = 1;
+  string c = 2;
+  string d = 3;
+}
+message iyzp {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> izcx
+}
+message iyzk {
+  string b = 1;
+  string c = 2;
+}
+message iyzi {
+  message b = 1; -> iyka
+}
+message izcq {
+  message c = 2; -> iyjq
+  message d = 3; -> iyjq
+}
+message izct {
+  repeated(packed) enum e = 1;
+  repeated(packed) enum f = 2;
+  message g = 3; -> izcm
+}
+message izcp {
+  enum b = 1;
+  string c = 2;
+  int32 d = 3;
+}
+message izck {
+  repeated message b = 1; -> izcj
+}
+// izmz: not in this dex
+message iyzu {
+  string e = 1;
+  oneof message oneof0 = 2; -> izaf
+  oneof message oneof0 = 4; -> izab
+  oneof message oneof0 = 6; -> izaa
+  oneof message oneof0 = 7; -> izak
+  oneof message oneof0 = 8; -> izap
+  oneof message oneof0 = 9; -> izaa
+  oneof message oneof0 = 10; -> jrzl
+  oneof message oneof0 = 11; -> izai
+  message f = 12; -> jgzj
+  oneof message oneof0 = 13; -> iyzr
+  oneof message oneof0 = 14; -> iyzv
+  oneof message oneof0 = 15; -> izag
+  enum g = 16;
+  message h = 17; -> izom
+  oneof message oneof0 = 18; -> izad
+  oneof message oneof0 = 19; -> iyzx
+  oneof message oneof0 = 115; -> iyzy
+}
+// iyjq: not in this dex
+message iyza {
+  string b = 1;
+}
+message iyzg {
+  repeated message b = 1; -> iyzd
+  repeated message c = 2; -> iyzf
+  message d = 3; -> iyze
+  enum e = 4;
+}
+message iyka {
+  enum b = 1;
+  enum c = 2;
+}
+message izcm {
+  enum b = 1;
+}
+message izcj {
+  enum b = 1;
+  string d = 3;
+  enum c = 4;
+}
+message izaf {
+  enum f = 1;
+  oneof string oneof0 = 2;
+  oneof string oneof0 = 3;
+  oneof message oneof0 = 4; -> izsa
+  oneof message oneof0 = 5; -> iyzw
+  oneof string oneof0 = 6;
+  oneof message oneof1 = 7; -> iyzu
+  oneof message oneof1 = 8; -> izan
+  oneof message oneof0 = 9; -> jshw
+  oneof message oneof1 = 10; -> iyzq
+  oneof int32 oneof0 = 11;
+  oneof message oneof0 = 12; -> izaq
+  oneof message oneof1 = 13; -> izac
+  oneof message oneof1 = 14; -> izal
+}
+message izab {
+  string b = 1;
+  string c = 2;
+}
+message izaa {
+  oneof message oneof0 = 1; -> iyzz
+}
+message izak {
+  enum b = 1;
+}
+message izap {
+  enum b = 2;
+}
+// jrzl: not in this dex
+message izai {
+  message c = 1; -> izmx
+  message d = 2; -> izah
+  message e = 3; -> izah
+  message f = 5; -> izfq
+}
+// jgzj: not in this dex
+// iyzr: no message info (enum or not a message)
+// iyzv: no message info (enum or not a message)
+// izag: no message info (enum or not a message)
+message izom {
+  int32 c = 1;
+  message d = 2; -> ijoh
+}
+// izad: no message info (enum or not a message)
+// iyzx: no message info (enum or not a message)
+// iyzy: no message info (enum or not a message)
+message iyzd {
+  int64 b = 1;
+}
+message iyzf {
+  int64 b = 1;
+}
+message iyze {
+  int64 f = 2;
+  enum d = 3;
+  enum e = 4;
+  string b = 5;
+  string c = 6;
+}
+message izsa {
+  oneof message oneof0 = 1; -> izrw
+  oneof message oneof0 = 2; -> izsb
+  oneof message oneof0 = 3; -> izrr
+}
+message iyzw {
+  oneof message oneof0 = 1; -> jssq
+  oneof int64 oneof0 = 2;
+}
+message izan {
+  message c = 1; -> iyzu
+  string d = 2;
+  string e = 3;
+  string f = 4;
+  repeated(packed) enum g = 5;
+}
+// jshw: not in this dex
+message iyzq {
+  message c = 1; -> iyjs
+  bool d = 2;
+}
+message izaq {
+  int32 b = 1;
+}
+message izac {
+  string b = 1;
+  bytes c = 3;
+  message d = 4; -> iyzu
+}
+// izal: no message info (enum or not a message)
+message iyzz {
+  string b = 1;
+  string c = 2;
+  string d = 3;
+}
+message izah {
+  message c = 1; -> izmz
+  message d = 2; -> iyzu
+}
+// izfq: not in this dex
+// ijoh: not in this dex
+message izrw {
+  enum c = 2;
+}
+message izsb {
+  string c = 1;
+}
+message izrr {
+  bytes c = 1;
+}
+// jssq: not in this dex
+// iyjs: not in this dex

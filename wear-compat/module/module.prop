@@ -1,0 +1,6 @@
+id=petal_wear_compat
+name=petalOS Wear Compatibility (Preview)
+version=0.1.0
+versionCode=1
+author=petalOS contributors
+description=Adds the Wear button metadata shared-library subset. Requires a boot-time mounting metamodule. No watch feature flags are added.

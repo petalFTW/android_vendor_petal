@@ -61,13 +61,16 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import org.petalos.cam.capture.ProControls;
 import org.petalos.cam.settings.SettingsActivity;
+import org.petalos.cam.ui.BackdropSampler;
 import org.petalos.cam.ui.ExposureSliderView;
 import org.petalos.cam.ui.FocusRingView;
 import org.petalos.cam.ui.GridOverlayView;
 import org.petalos.cam.ui.LevelView;
 import org.petalos.cam.ui.ModeSelectorView;
 import org.petalos.cam.ui.PetalPress;
+import org.petalos.cam.ui.PetalGlassLayout;
 import org.petalos.cam.ui.ProPanelView;
+import org.petalos.cam.ui.SegmentedControl;
 import org.petalos.cam.ui.ShutterButtonView;
 import org.petalos.cam.ui.ZoomSelectorView;
 import org.petalos.cam.vendor.VendorCameraInfo;
@@ -109,12 +112,30 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
     private ExposureSliderView mExposure;
     private ProPanelView mProPanel;
     private ImageButton mBtnFlash;
-    private ImageButton mBtnTimer;
     private ImageButton mBtnFlip;
     private ImageButton mBtnHdr;
-    private ImageButton mBtnGrid;
-    private ImageButton mBtnRotate;
-    private TextView mBtnAspect;
+    private ImageButton mBtnMore;
+    private TextView mBtnRaw;
+    private TextView mBtnLook;
+    private TextView mCaptureInfo;
+    private PetalGlassLayout mQuickSheet;
+    private SegmentedControl mSegLook;
+    private SegmentedControl mSegRaw;
+    private SegmentedControl mSegRatio;
+    private SegmentedControl mSegFps;
+    private static final int[] FPS = {24, 30, 60};
+    // set when the user picks a video fps, checked against what the bind got
+    private int mFpsAsked;
+    private SegmentedControl mSegTimer;
+    private SegmentedControl mSegGrid;
+    private SegmentedControl mSegRotate;
+    private TextView mLookHint;
+    private View mToastGlass;
+    private BackdropSampler mBackdrop;
+    private static final String[] LOOKS = {
+            PetalCamPrefs.LOOK_NATURAL, PetalCamPrefs.LOOK_SMOOTH, PetalCamPrefs.LOOK_PURE};
+    private static final String[] RATIOS = {"4:3", "16:9", "1:1"};
+    private static final int[] TIMERS = {0, 3, 10};
     private List<String> mAvailableModes = new ArrayList<>();
     private String mCurrentMode;
     private ImageView mThumb;
@@ -132,6 +153,18 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
     private android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private CameraController mController;
+    private boolean mBurstPending;
+
+    // ---- "still making your photo" overlay
+    private View mCaptureOverlay;
+    private ImageView mFrozenFrame;
+    private View mProgressGlass;
+    private org.petalos.cam.ui.ProgressRingView mProgressRing;
+    private TextView mProgressLabel;
+    private boolean mOverlayWanted;
+    // quick single shots finish before this and never show the overlay
+    private static final long OVERLAY_DELAY_MS = 350L;
+    private static final long OVERLAY_TIMEOUT_MS = 45_000L;
     private CameraController.Info mInfo;
     private ProControls mPro;
     private MediaActionSound mShutterSound;
@@ -179,16 +212,20 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         applyImmersive();
 
         bindViews();
+        mBackdrop = new BackdropSampler(mPreview);
+        mBackdrop.install(findViewById(R.id.cam_root));
         mAutoRotate = PetalCamPrefs.autoRotate(this);
+        mTimer = PetalCamPrefs.timer(this);
+        mHdrEnabled = PetalCamPrefs.hdr(this);
         applyAutoRotate();
-        updateRotateButton();
+        setupQuickSheet();
         setupModes();
         setupControls();
         setupGestures();
         applyGrid(PetalCamPrefs.gridMode(this));
         findViewById(R.id.cam_root).addOnLayoutChangeListener(
                 (v, l, t, r, b, ol, ot, or, ob) -> updateAspectLayout());
-        updateAspectButton();
+        updateLookButton();
 
         mController = new CameraController(this, this, mPreview, this);
         mShutterSound = new MediaActionSound();
@@ -253,20 +290,48 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         bottomBar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             float d = getResources().getDisplayMetrics().density;
             int base = v.getHeight() + Math.round(10f * d);
-            liftAboveBar(mProPanel, base);
-            liftAboveBar(mToast, base);
+            placeProPanel();
+            liftAboveBar(mToastGlass, base);
             if (mQrPopup != null) {
                 // extra room so the slide-up never dips back into the chips
                 liftAboveBar(mQrPopup, base + Math.round(40f * d));
             }
         });
+        // rec chip and quick sheet hang just under the top pill, wherever insets put it
+        final View topBar = findViewById(R.id.top_bar);
+        topBar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            float d = getResources().getDisplayMetrics().density;
+            View chip = findViewById(R.id.rec_chip);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) chip.getLayoutParams();
+            int want = b + Math.round(6f * d);
+            if (lp.topMargin != want) {
+                lp.topMargin = want;
+                chip.setLayoutParams(lp);
+            }
+            placeProPanel();
+        });
         mBtnFlash = findViewById(R.id.btn_flash);
-        mBtnTimer = findViewById(R.id.btn_timer);
         mBtnFlip = findViewById(R.id.btn_flip);
         mBtnHdr = findViewById(R.id.btn_hdr);
-        mBtnGrid = findViewById(R.id.btn_grid);
-        mBtnRotate = findViewById(R.id.btn_rotate);
-        mBtnAspect = findViewById(R.id.btn_aspect);
+        mBtnMore = findViewById(R.id.btn_more);
+        mBtnRaw = findViewById(R.id.btn_raw);
+        mBtnLook = findViewById(R.id.btn_look);
+        mCaptureInfo = findViewById(R.id.capture_info);
+        mQuickSheet = findViewById(R.id.quick_sheet);
+        mSegLook = findViewById(R.id.seg_look);
+        mSegRaw = findViewById(R.id.seg_raw);
+        mSegRatio = findViewById(R.id.seg_ratio);
+        mSegFps = findViewById(R.id.seg_fps);
+        mSegTimer = findViewById(R.id.seg_timer);
+        mSegGrid = findViewById(R.id.seg_grid);
+        mSegRotate = findViewById(R.id.seg_rotate);
+        mLookHint = findViewById(R.id.look_hint);
+        mToastGlass = findViewById(R.id.toast_glass);
+        mCaptureOverlay = findViewById(R.id.capture_overlay);
+        mFrozenFrame = findViewById(R.id.frozen_frame);
+        mProgressGlass = findViewById(R.id.progress_glass);
+        mProgressRing = findViewById(R.id.progress_ring);
+        mProgressLabel = findViewById(R.id.progress_label);
         mThumb = findViewById(R.id.thumb);
         mThumbFrame = findViewById(R.id.thumb_frame);
         mCountdown = findViewById(R.id.countdown);
@@ -286,11 +351,10 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
     /** Springy liquid press on every tappable chrome control. */
     private void setupPressPhysics() {
         PetalPress.attach(mBtnFlash);
-        PetalPress.attach(mBtnTimer);
         PetalPress.attach(mBtnHdr);
-        PetalPress.attach(mBtnGrid);
-        PetalPress.attach(mBtnRotate);
-        PetalPress.attach(mBtnAspect);
+        PetalPress.attach(mBtnRaw);
+        PetalPress.attach(mBtnLook);
+        PetalPress.attach(mBtnMore);
         PetalPress.attach(findViewById(R.id.btn_settings));
         PetalPress.attach(mBtnFlip);
         PetalPress.attach(mThumbFrame);
@@ -335,7 +399,8 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     private void onModeChanged(String mode) {
         boolean video = CameraController.MODE_VIDEO.equals(mode);
-        mBtnAspect.setVisibility(video ? View.GONE : View.VISIBLE);
+        mSegRatio.setEnabled(!video);
+        mSegRatio.setAlpha(video ? 0.4f : 1f);
         updateAspectLayout();
         boolean pro = CameraController.MODE_PRO.equals(mode);
         mShutter.setVideoMode(video);
@@ -344,14 +409,37 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
             // manual mode already owns exposure, the rail just smothers the readouts
             mExposure.dismiss();
         }
+        if (!pro) {
+            mProPanel.closeDial();
+        }
         if (!pro && mPro != null) {
             mPro.reset();
         }
         mController.setMode(mode);
+        updateRawButton();
+        updateCaptureInfo();
     }
 
     private boolean isProMode() {
         return CameraController.MODE_PRO.equals(mCurrentMode);
+    }
+
+    /** Pro column: vertically centred in the space between the top pill and the dock. */
+    private void placeProPanel() {
+        View top = findViewById(R.id.top_bar);
+        View bottom = findViewById(R.id.bottom_bar);
+        if (mProPanel == null || top == null || bottom == null) {
+            return;
+        }
+        float d = getResources().getDisplayMetrics().density;
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) mProPanel.getLayoutParams();
+        int wantTop = top.getBottom() + Math.round(8f * d);
+        int wantBottom = bottom.getHeight() + Math.round(8f * d);
+        if (lp.topMargin != wantTop || lp.bottomMargin != wantBottom) {
+            lp.topMargin = wantTop;
+            lp.bottomMargin = wantBottom;
+            mProPanel.setLayoutParams(lp);
+        }
     }
 
     private void liftAboveBar(View view, int px) {
@@ -427,22 +515,31 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         });
 
         mBtnFlash.setOnClickListener(v -> cycleFlash());
-        mBtnTimer.setOnClickListener(v -> cycleTimer());
         mBtnFlip.setOnClickListener(v -> flipLens());
         mBtnHdr.setOnClickListener(v -> {
+            if (PetalCamPrefs.LOOK_PURE.equals(PetalCamPrefs.processing(this))) {
+                showToast(getString(R.string.hdr_pure_off));
+                return;
+            }
             mHdrEnabled = !mHdrEnabled;
             mController.setHdrEnabled(mHdrEnabled);
             updateHdrButton();
             showToast(getString(mHdrEnabled ? R.string.hdr_on : R.string.hdr_off));
         });
-        mBtnGrid.setOnClickListener(v -> cycleGrid());
-        mBtnRotate.setOnClickListener(v -> toggleAutoRotate());
-        mBtnAspect.setOnClickListener(v -> cycleAspectRatio());
-        findViewById(R.id.btn_settings).setOnClickListener(v ->
-                startActivity(new Intent(this, SettingsActivity.class)));
+        mBtnRaw.setOnClickListener(v -> setRaw(!PetalCamPrefs.raw(this), true));
+        mBtnLook.setOnClickListener(v -> {
+            String cur = PetalCamPrefs.processing(this);
+            int i = Arrays.asList(LOOKS).indexOf(cur);
+            setLook(LOOKS[(i + 1) % LOOKS.length], true);
+        });
+        mBtnMore.setOnClickListener(v -> toggleQuickSheet());
+        findViewById(R.id.btn_settings).setOnClickListener(v -> {
+            hideQuickSheet();
+            startActivity(new Intent(this, SettingsActivity.class));
+        });
         mThumbFrame.setOnClickListener(v -> openGallery());
 
-        mProPanel.setOnProChangeListener(this::onProChanged);
+        mProPanel.setHost(mProHost);
         mProPanel.setVisibility(View.GONE);
     }
 
@@ -538,8 +635,17 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
                     @Override
                     public boolean onScale(@NonNull ScaleGestureDetector detector) {
-                        float target = mZoomStart * detector.getScaleFactor();
-                        target = Math.max(0.5f, Math.min(10f, target));
+                        // getScaleFactor() is the step since the last event, so it
+                        // has to be accumulated, not applied to the start value
+                        float target = mCurrentZoom * detector.getScaleFactor();
+                        float min = mInfo != null ? Math.min(mInfo.minZoomRatio, 1f) : 0.5f;
+                        float max = mInfo != null ? Math.max(mInfo.maxZoomRatio, 1f) : 10f;
+                        // the ultra-wide sits behind a rebind, let the pinch reach it
+                        min = Math.min(min, 0.5f);
+                        target = Math.max(min, Math.min(max, target));
+                        if (Math.abs(target - mCurrentZoom) < 0.005f) {
+                            return true;
+                        }
                         mCurrentZoom = target;
                         mController.setZoomRatio(target);
                         mZoom.setSelected(target);
@@ -551,6 +657,14 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
                     public boolean onSingleTapUp(@NonNull MotionEvent e) {
+                        if (mQuickSheet.getVisibility() == View.VISIBLE) {
+                            hideQuickSheet();
+                            return true;
+                        }
+                        if (isProMode() && mProPanel.isDialOpen()) {
+                            mProPanel.closeDial();
+                            return true;
+                        }
                         // fresh tap drops any AE/AF lock and meters once
                         mController.unlockFocusAndExposure();
                         mFocusRing.focusAt(e.getX() + mPreview.getLeft(),
@@ -626,10 +740,7 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
             } catch (Throwable ignored) {
             }
         }
-        // portrait's done by the depth model and night by the burst, neither needs the oem
-        if (CameraController.MODE_NIGHT.equals(mCurrentMode)) {
-            showToast(getString(R.string.night_hold_still));
-        }
+        // night says how long to hold still once it has planned the burst
         mController.takePhoto();
     }
 
@@ -688,13 +799,230 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     // ---- Flash / grid / HDR --------------------------------------------
 
-    private void cycleTimer() {
-        mTimer = mTimer == 0 ? 3 : mTimer == 3 ? 10 : 0;
-        // dim the button so you can tell the timer is armed
-        mBtnTimer.setAlpha(mTimer > 0 ? 1f : 0.55f);
+    private void setTimer(int seconds) {
+        mTimer = seconds;
+        PetalCamPrefs.setTimer(this, seconds);
         showToast(mTimer > 0
                 ? getString(R.string.timer_seconds, mTimer)
                 : getString(R.string.timer_disabled));
+    }
+
+    // ---- Quick sheet / looks / raw ---------------------------------------
+
+    private void setupQuickSheet() {
+        mSegLook.setOptions(getString(R.string.look_natural), getString(R.string.look_smooth),
+                getString(R.string.look_pure));
+        mSegRaw.setOptions(getString(R.string.opt_off), getString(R.string.opt_raw_jpeg));
+        mSegRatio.setOptions(RATIOS[0], RATIOS[1], RATIOS[2]);
+        mSegFps.setOptions(getString(R.string.fps_24), getString(R.string.fps_30),
+                getString(R.string.fps_60));
+        mSegTimer.setOptions(getString(R.string.opt_off), getString(R.string.timer_3s),
+                getString(R.string.timer_10s));
+        mSegGrid.setOptions(getString(R.string.opt_off), getString(R.string.grid_thirds),
+                getString(R.string.grid_golden), getString(R.string.grid_center));
+        mSegRotate.setOptions(getString(R.string.opt_off), getString(R.string.opt_on));
+
+        mSegLook.setOnSelectedListener(i -> setLook(LOOKS[i], false));
+        mSegRaw.setOnSelectedListener(i -> setRaw(i == 1, false));
+        mSegRatio.setOnSelectedListener(i -> setAspectRatio(RATIOS[i]));
+        mSegFps.setOnSelectedListener(i -> {
+            PetalCamPrefs.setVideoFps(this, FPS[i]);
+            mFpsAsked = FPS[i];
+            mController.setVideoFps(FPS[i]);
+            showToast(getString(R.string.fps_set, FPS[i]));
+            updateCaptureInfo();
+        });
+        mSegTimer.setOnSelectedListener(i -> setTimer(TIMERS[i]));
+        mSegGrid.setOnSelectedListener(i -> {
+            PetalCamPrefs.setGridMode(this, i);
+            applyGrid(i);
+        });
+        mSegRotate.setOnSelectedListener(i -> {
+            if ((i == 1) != mAutoRotate) {
+                toggleAutoRotate();
+            }
+        });
+        syncQuickSheet();
+    }
+
+    /** Pull every quick control back in line with prefs (settings screen may have moved them). */
+    private void syncQuickSheet() {
+        String look = PetalCamPrefs.processing(this);
+        mSegLook.setSelected(Math.max(0, Arrays.asList(LOOKS).indexOf(look)), false);
+        mLookHint.setText(lookHint(look));
+        mSegRaw.setSelected(PetalCamPrefs.raw(this) ? 1 : 0, false);
+        mSegRatio.setSelected(Math.max(0,
+                Arrays.asList(RATIOS).indexOf(PetalCamPrefs.aspectRatio(this))), false);
+        int vf = PetalCamPrefs.videoFps(this);
+        mSegFps.setSelected(vf == 24 ? 0 : vf == 60 ? 2 : 1, false);
+        int t = PetalCamPrefs.timer(this);
+        mSegTimer.setSelected(t == 10 ? 2 : t == 3 ? 1 : 0, false);
+        mSegGrid.setSelected(Math.max(0, Math.min(3, PetalCamPrefs.gridMode(this))), false);
+        mSegRotate.setSelected(mAutoRotate ? 1 : 0, false);
+        updateLookButton();
+        updateRawButton();
+        updateHdrButton();
+    }
+
+    private void toggleQuickSheet() {
+        if (mQuickSheet.getVisibility() == View.VISIBLE) {
+            hideQuickSheet();
+        } else {
+            showQuickSheet();
+        }
+    }
+
+    private void showQuickSheet() {
+        syncQuickSheet();
+        View top = findViewById(R.id.top_bar);
+        ViewGroup.MarginLayoutParams lp =
+                (ViewGroup.MarginLayoutParams) mQuickSheet.getLayoutParams();
+        int want = top.getBottom() + Math.round(4 * getResources().getDisplayMetrics().density);
+        if (lp.topMargin != want && top.getBottom() > 0) {
+            lp.topMargin = want;
+            mQuickSheet.setLayoutParams(lp);
+        }
+        mQuickSheet.animate().cancel();
+        mQuickSheet.setVisibility(View.VISIBLE);
+        mQuickSheet.setAlpha(0f);
+        mQuickSheet.setTranslationY(-24f * getResources().getDisplayMetrics().density);
+        mQuickSheet.setPivotY(0f);
+        mQuickSheet.setScaleY(0.96f);
+        mQuickSheet.animate().alpha(1f).translationY(0f).scaleY(1f).setDuration(260)
+                .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f)).start();
+        mQuickSheet.playSpecular(700);
+        mBtnMore.setAlpha(1f);
+        mBtnMore.animate().rotation(90f).setDuration(220).start();
+    }
+
+    private void hideQuickSheet() {
+        if (mQuickSheet.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        mQuickSheet.animate().cancel();
+        mQuickSheet.animate().alpha(0f)
+                .translationY(-16f * getResources().getDisplayMetrics().density)
+                .setDuration(180).withEndAction(() -> mQuickSheet.setVisibility(View.GONE))
+                .start();
+        mBtnMore.animate().rotation(0f).setDuration(220).start();
+    }
+
+    private String lookLabel(String look) {
+        switch (look) {
+            case PetalCamPrefs.LOOK_SMOOTH: return getString(R.string.look_smooth);
+            case PetalCamPrefs.LOOK_PURE: return getString(R.string.look_pure);
+            default: return getString(R.string.look_natural);
+        }
+    }
+
+    private String lookHint(String look) {
+        switch (look) {
+            case PetalCamPrefs.LOOK_SMOOTH: return getString(R.string.look_smooth_hint);
+            case PetalCamPrefs.LOOK_PURE: return getString(R.string.look_pure_hint);
+            default: return getString(R.string.look_natural_hint);
+        }
+    }
+
+    private void setLook(String look, boolean fromPill) {
+        PetalCamPrefs.setProcessing(this, look);
+        mController.setProcessing(look);
+        mLookHint.setText(lookHint(look));
+        if (fromPill) {
+            mSegLook.setSelected(Arrays.asList(LOOKS).indexOf(look), true);
+            showToast(lookLabel(look) + " \u00b7 " + lookHint(look));
+        }
+        updateLookButton();
+        updateHdrButton();
+        updateCaptureInfo();
+    }
+
+    private void updateLookButton() {
+        String look = PetalCamPrefs.processing(this);
+        mBtnLook.setText(lookLabel(look).toUpperCase(java.util.Locale.getDefault()));
+        mBtnLook.setContentDescription(getString(R.string.cd_look) + ": " + lookLabel(look));
+        mBtnLook.setTextColor(getColor(PetalCamPrefs.LOOK_PURE.equals(look)
+                ? R.color.cam_badge_on : R.color.cam_text_primary));
+    }
+
+    private boolean stillsMode() {
+        return CameraController.MODE_PHOTO.equals(mCurrentMode)
+                || CameraController.MODE_PRO.equals(mCurrentMode);
+    }
+
+    private void setRaw(boolean on, boolean fromPill) {
+        if (on && !stillsMode()) {
+            showToast(getString(R.string.raw_photo_only));
+            mSegRaw.setSelected(PetalCamPrefs.raw(this) ? 1 : 0, true);
+            return;
+        }
+        if (on && mInfo != null && !mInfo.rawSupported) {
+            showToast(getString(R.string.raw_unavailable));
+            mSegRaw.setSelected(0, true);
+            return;
+        }
+        PetalCamPrefs.setRaw(this, on);
+        mController.setRaw(on);
+        if (fromPill) {
+            mSegRaw.setSelected(on ? 1 : 0, true);
+        }
+        showToast(getString(on ? R.string.raw_on : R.string.raw_off));
+        updateRawButton();
+    }
+
+    private void updateRawButton() {
+        boolean on = PetalCamPrefs.raw(this);
+        boolean usable = stillsMode() && (mInfo == null || mInfo.rawSupported);
+        mBtnRaw.setTextColor(getColor(on && usable ? R.color.cam_badge_on
+                : R.color.cam_text_primary));
+        mBtnRaw.setAlpha(usable ? (on ? 1f : 0.6f) : 0.3f);
+        mBtnRaw.setPaintFlags(on && !usable
+                ? mBtnRaw.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                : mBtnRaw.getPaintFlags() & ~android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+    }
+
+    /** One quiet line under the pill: what the sensor is actually delivering. */
+    private void updateCaptureInfo() {
+        if (mCaptureInfo == null) {
+            return;
+        }
+        if (mInfo == null) {
+            mCaptureInfo.setText("");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        String dot = " \u00b7 ";
+        if (CameraController.MODE_VIDEO.equals(mCurrentMode)) {
+            String q = PetalCamPrefs.videoQuality(this);
+            sb.append("uhd".equals(q) ? "4K" : "hd".equals(q) ? "720p" : "1080p");
+            sb.append(dot).append(mInfo.videoFps).append(" fps");
+            if (mInfo.videoHdr) sb.append(dot).append("HDR");
+            if (mInfo.videoStabilized) sb.append(dot).append("Steady");
+        } else {
+            if (mInfo.captureSize != null) {
+                double mp = mInfo.captureSize.getWidth() * (double) mInfo.captureSize.getHeight()
+                        / 1_000_000.0;
+                // 16:9 and 1:1 are centre crops of the 4:3 sensor frame
+                if (!"4:3".equals(PetalCamPrefs.aspectRatio(this))) {
+                    mp *= 0.75;
+                }
+                sb.append(mp >= 10 ? String.valueOf(Math.round(mp))
+                        : String.format(java.util.Locale.US, "%.1f", mp)).append(" MP");
+                // the camera handed us far less than a full-size frame: say so
+                if (mp < 8 && !PetalCamPrefs.RES_BINNED.equals(
+                        PetalCamPrefs.resolutionMode(this))) {
+                    sb.append(" (limited)");
+                }
+            }
+            if (mInfo.rawEngine) {
+                if (sb.length() > 0) sb.append(dot);
+                sb.append("RAW engine");
+            }
+            if (mInfo.rawActive) {
+                if (sb.length() > 0) sb.append(dot);
+                sb.append(mInfo.rawEngine ? "DNG kept" : "RAW + JPEG");
+            }
+        }
+        mCaptureInfo.setText(sb);
     }
 
     private void cycleFlash() {
@@ -734,56 +1062,43 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         }
     }
 
-    private void cycleGrid() {
-        int mode = (mGrid.getMode() + 1) % 4;
-        PetalCamPrefs.setGridMode(this, mode);
-        applyGrid(mode);
-    }
-
     private void applyGrid(int mode) {
         mGrid.setMode(mode);
         mLevel.setActive(mode == GridOverlayView.THIRDS || mode == GridOverlayView.GOLDEN);
     }
 
-    private void cycleAspectRatio() {
-        String current = PetalCamPrefs.aspectRatio(this);
-        String next = "1:1".equals(current) ? "4:3"
-                : "4:3".equals(current) ? "16:9" : "1:1";
-        PetalCamPrefs.setAspectRatio(this, next);
-        updateAspectButton();
+    private void setAspectRatio(String ratio) {
+        PetalCamPrefs.setAspectRatio(this, ratio);
+        mController.setAspectRatio(ratio);
+        // same 4:3 stream, the box around it changes: 16:9 and 1:1 read as a zoom in
         updateAspectLayout();
-        mController.setAspectRatio(next);
-    }
-
-    private void updateAspectButton() {
-        String ratio = PetalCamPrefs.aspectRatio(this);
-        mBtnAspect.setText(ratio);
-        mBtnAspect.setContentDescription(getString(R.string.cd_aspect_ratio) + ": " + ratio);
+        updateCaptureInfo();
     }
 
     private void updateAspectLayout() {
         View root = findViewById(R.id.cam_root);
         if (root.getWidth() == 0 || root.getHeight() == 0) return;
         boolean video = CameraController.MODE_VIDEO.equals(mCurrentMode);
-        mPreview.setScaleType(video ? PreviewView.ScaleType.FIT_CENTER
-                : PreviewView.ScaleType.FILL_CENTER);
+        // the box always matches the frame, so the picture fills it edge to edge
+        mPreview.setScaleType(PreviewView.ScaleType.FILL_CENTER);
         String selected = PetalCamPrefs.aspectRatio(this);
-        float ratio = "1:1".equals(selected) ? 1f
+        float ratio = video ? 16f / 9f : "1:1".equals(selected) ? 1f
                 : "16:9".equals(selected) ? 16f / 9f : 4f / 3f;
         boolean portrait = root.getHeight() >= root.getWidth();
         int width = root.getWidth();
         int height = root.getHeight();
-        if (!video) {
-            if (portrait) height = Math.min(height, Math.round(width * ratio));
-            else width = Math.min(width, Math.round(height * ratio));
-        }
+        if (portrait) height = Math.min(height, Math.round(width * ratio));
+        else width = Math.min(width, Math.round(height * ratio));
+        // pinned to the top edge: the picture runs up under the status area
+        // and the top pill, and all the spare room collects under it for the dock
+        int gravity = portrait ? (android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL)
+                : (android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
         for (View view : new View[] {mPreview, mGrid, mLevel}) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-            if (lp.width != width || lp.height != height
-                    || lp.gravity != android.view.Gravity.CENTER) {
+            if (lp.width != width || lp.height != height || lp.gravity != gravity) {
                 lp.width = width;
                 lp.height = height;
-                lp.gravity = android.view.Gravity.CENTER;
+                lp.gravity = gravity;
                 view.setLayoutParams(lp);
             }
         }
@@ -791,7 +1106,8 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     private void updateHdrButton() {
         boolean available = mInfo != null && mInfo.extensionModes.contains("HDR");
-        mBtnHdr.setAlpha(mHdrEnabled && available ? 1f : 0.45f);
+        boolean pure = PetalCamPrefs.LOOK_PURE.equals(PetalCamPrefs.processing(this));
+        mBtnHdr.setAlpha(mHdrEnabled && available && !pure ? 1f : 0.4f);
     }
 
     // ---- Auto rotate ----------------------------------------------------
@@ -800,7 +1116,7 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         mAutoRotate = !mAutoRotate;
         PetalCamPrefs.setAutoRotate(this, mAutoRotate);
         applyAutoRotate();
-        updateRotateButton();
+        mSegRotate.setSelected(mAutoRotate ? 1 : 0, true);
         showToast(getString(mAutoRotate ? R.string.autorotate_on : R.string.autorotate_off));
     }
 
@@ -809,10 +1125,6 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         setRequestedOrientation(mAutoRotate
                 ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
                 : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-    }
-
-    private void updateRotateButton() {
-        mBtnRotate.setAlpha(mAutoRotate ? 1f : 0.55f);
     }
 
     // ---- Camera listener ------------------------------------------------
@@ -830,7 +1142,15 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
                 ? View.VISIBLE : View.INVISIBLE);
         mBtnFlip.setEnabled(true);
         updateHdrButton();
+        updateRawButton();
+        updateCaptureInfo();
         updateFlashIcon();
+        if (mFpsAsked != 0 && CameraController.MODE_VIDEO.equals(mController.mode())) {
+            if (info.videoFps != mFpsAsked) {
+                showToast(getString(R.string.fps_unavailable, mFpsAsked));
+            }
+            mFpsAsked = 0;
+        }
         loadProRanges();
         if (CameraController.MODE_PRO.equals(mController.mode())) {
             buildProPanel();
@@ -855,15 +1175,16 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     @Override
     public void onPhotoSaved(@Nullable Uri uri, boolean ok) {
-        // keep the spinner up: the portrait/denoise stages are still running
+        mController.shotBusy(false);
+        // the photo is in the gallery now (a stand-in while it develops):
+        // the ring goes away and the shutter is free, like any phone camera
+        hideOverlay();
         if (ok && uri != null) {
             mLastUri = uri;
-            showToast(getString(R.string.saved));
             refreshThumbnail();
         } else {
-            if (mProcessing != null) {
-                mProcessing.setVisibility(View.GONE);
-            }
+            mBurstPending = false;
+            jobDone();
             showToast(getString(R.string.save_failed));
         }
         mShutter.setShutterEnabled(true);
@@ -871,21 +1192,129 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     @Override
     public void onPhotoProcessed(@Nullable Uri uri, boolean ok) {
-        if (mProcessing != null) {
-            mProcessing.setVisibility(View.GONE);
-        }
+        mBurstPending = false;
+        hideOverlay();
+        jobDone();
         if (ok && uri != null) {
             mLastUri = uri;
-            showToast(getString(R.string.processing_done));
             refreshThumbnail();
+        }
+    }
+
+    // photos still developing in the background: a small spinner by the gallery
+    private int mDeveloping;
+
+    private void jobStarted() {
+        mDeveloping++;
+        mShutter.setBusy(true);
+        // safety net: the spinner can never outlive a minute of silence
+        mHandler.removeCallbacks(mSpinnerTimeout);
+        mHandler.postDelayed(mSpinnerTimeout, 60_000);
+    }
+
+    private final Runnable mSpinnerTimeout = () -> {
+        mDeveloping = 0;
+        mShutter.setBusy(false);
+        refreshThumbnail();
+    };
+
+    private void jobDone() {
+        mDeveloping = Math.max(0, mDeveloping - 1);
+        if (mDeveloping == 0) {
+            mShutter.setBusy(false);
+        }
+    }
+
+    @Override
+    public void onBurst(@NonNull String kind, int frames) {
+        mBurstPending = !"steady".equals(kind);
+        switch (kind) {
+            case "superres":
+                showToast(getString(R.string.burst_superres, frames));
+                break;
+            case "raw":
+                break;
+            case "merge":
+                showToast(getString(R.string.burst_merge, frames));
+                break;
+            default:
+                showToast(getString(R.string.burst_steady));
+        }
+    }
+
+    @Override
+    public void onNightBurst(int frames, float seconds) {
+        mBurstPending = true;
+        showToast(seconds > 0.05f
+                ? getString(R.string.night_hold_seconds, Math.max(0.5f, seconds), frames)
+                : getString(R.string.night_hold_frames, frames));
+    }
+
+    @Override
+    public void onBurstProgress(int done, int total) {
+        // frames fill the first half of the ring, developing the rest
+        if (done >= total) {
+            mController.shotBusy(false);
+            // frames are in: nothing left for you to wait for
+            mShutter.setShutterEnabled(true);
+        }
+    }
+
+    // ---- processing overlay -------------------------------------------
+
+    private final Runnable mShowOverlay = () -> {
+        if (!mOverlayWanted) {
+            return;
+        }
+        // the frozen frame and the ring sit exactly over the live preview
+        FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) mPreview.getLayoutParams();
+        FrameLayout.LayoutParams fl = (FrameLayout.LayoutParams) mFrozenFrame.getLayoutParams();
+        fl.width = pl.width;
+        fl.height = pl.height;
+        fl.gravity = pl.gravity;
+        mFrozenFrame.setLayoutParams(fl);
+        mFrozenFrame.setColorFilter(0x33000000);
+        FrameLayout.LayoutParams gl = (FrameLayout.LayoutParams) mProgressGlass.getLayoutParams();
+        int ph = mPreview.getHeight() > 0 ? mPreview.getHeight() : pl.height;
+        gl.topMargin = Math.max(0, mPreview.getTop() + ph / 2 - mProgressGlass.getLayoutParams().height / 2);
+        mProgressGlass.setLayoutParams(gl);
+        mShutter.setShutterEnabled(false);
+        mCaptureOverlay.setVisibility(View.VISIBLE);
+        mCaptureOverlay.setAlpha(0f);
+        mCaptureOverlay.animate().alpha(1f).setDuration(160).start();
+    };
+
+    private final Runnable mOverlayTimeout = this::hideOverlay;
+
+    private void hideOverlay() {
+        mOverlayWanted = false;
+        mHandler.removeCallbacks(mShowOverlay);
+        mHandler.removeCallbacks(mOverlayTimeout);
+        mShutter.setShutterEnabled(true);
+        if (mCaptureOverlay.getVisibility() == View.VISIBLE) {
+            mCaptureOverlay.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+                mCaptureOverlay.setVisibility(View.GONE);
+                mFrozenFrame.setImageDrawable(null);
+            }).start();
+        } else {
+            mFrozenFrame.setImageDrawable(null);
+        }
+    }
+
+    @Override
+    public void onRawSaved(@Nullable Uri uri) {
+        if (uri != null) {
+            showToast(getString(R.string.raw_saved));
         }
     }
 
     @Override
     public void onCaptureStarted() {
-        if (mProcessing != null) {
-            mProcessing.setVisibility(View.VISIBLE);
-        }
+        mController.shotBusy(true);
+        // capture takes a fraction of a second now: no overlay, just the
+        // grey spinner inside the shutter until the photo has developed
+        jobStarted();
+        mShutter.setShutterEnabled(false);
     }
 
     @Override
@@ -975,30 +1404,85 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         }
     }
 
-    private void buildProPanel() {
-        if (mController.cameraControl() == null) {
-            return;
-        }
-        if (mPro == null) {
-            mPro = new ProControls(mController.cameraControl());
-        }
-        mProPanel.clearControls();
-        mProPanel.addControl("iso", "ISO", "", (int) mIsoMin, (int) mIsoMax,
-                (int) mIsoMin, value -> String.valueOf(value));
-        mProPanel.addControl("shutter", "SHUTTER", "", 0, 100, 50,
-                this::formatShutter);
-        if (mFocusMaxDiopters > 0f) {
-            mProPanel.addControl("focus", "FOCUS", "", 0, 100, 0,
-                    value -> String.format(java.util.Locale.US, "%.2f",
-                            mFocusMaxDiopters * value / 100f));
-        }
-        mProPanel.addControl("wb", "WHITE BALANCE", "", 0, 100, 0,
-                value -> AWB_PRESETS[Math.min(AWB_PRESETS.length - 1,
-                        Math.round(value / 100f * (AWB_PRESETS.length - 1)))]);
+    private CameraControlHolder mProControlFor = new CameraControlHolder();
+
+    private static final class CameraControlHolder {
+        Object control;
     }
 
-    private String formatShutter(int value) {
-        long ns = mapShutter(value);
+    private void buildProPanel() {
+        androidx.camera.core.CameraControl control = mController.cameraControl();
+        if (control == null) {
+            return;
+        }
+        // a lens flip or rebind hands us a new CameraControl; drive that one
+        if (mPro == null || mProControlFor.control != control) {
+            if (mPro != null) {
+                mPro.reset();
+            }
+            mPro = new ProControls(control);
+            mProControlFor.control = control;
+        }
+        mProPanel.clearControls();
+        mProPanel.addControl("iso", "ISO");
+        mProPanel.addControl("shutter", "SHUTTER");
+        if (mFocusMaxDiopters > 0f) {
+            mProPanel.addControl("focus", "FOCUS");
+        }
+        mProPanel.addControl("wb", "WB");
+        mHandler.removeCallbacks(mProTicker);
+        mHandler.post(mProTicker);
+    }
+
+    // keeps the "A" values on the chips live while the camera is choosing
+    private final Runnable mProTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (!isProMode() || mProPanel.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            mProPanel.refresh();
+            mHandler.postDelayed(this, 250);
+        }
+    };
+
+    private long mapShutter(int value) {
+        float t = Math.max(0f, Math.min(1f, value / 100f));
+        double ratio = (double) mShutterMaxNs / Math.max(1L, mShutterMinNs);
+        return Math.round(mShutterMinNs * Math.pow(ratio, t));
+    }
+
+    private int liveIso() {
+        int v = mController.liveIso();
+        return v > 0 ? Math.round(Math.max(mIsoMin, Math.min(mIsoMax, v))) : Math.round(mIsoMin);
+    }
+
+    private long liveShutter() {
+        long v = mController.liveExposureNs();
+        if (v <= 0) {
+            v = 16_666_667L;
+        }
+        return Math.max(mShutterMinNs, Math.min(mShutterMaxNs, v));
+    }
+
+    private int isoFromProgress(int p) {
+        double t = Math.max(0, Math.min(100, p)) / 100.0;
+        return (int) Math.round(mIsoMin * Math.pow(mIsoMax / (double) Math.max(1f, mIsoMin), t));
+    }
+
+    private int progressFromIso(int iso) {
+        double r = Math.log(Math.max(mIsoMin, iso) / (double) Math.max(1f, mIsoMin))
+                / Math.log(Math.max(1.0001, mIsoMax / (double) Math.max(1f, mIsoMin)));
+        return (int) Math.round(100 * Math.max(0, Math.min(1, r)));
+    }
+
+    private int progressFromShutter(long ns) {
+        double r = Math.log(Math.max(mShutterMinNs, ns) / (double) Math.max(1L, mShutterMinNs))
+                / Math.log(Math.max(1.0001, mShutterMaxNs / (double) Math.max(1L, mShutterMinNs)));
+        return (int) Math.round(100 * Math.max(0, Math.min(1, r)));
+    }
+
+    private String formatShutterNs(long ns) {
         double seconds = ns / 1_000_000_000.0;
         if (seconds >= 1.0) {
             return String.format(java.util.Locale.US, "%.1fs", seconds);
@@ -1007,36 +1491,157 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
         return "1/" + denom;
     }
 
-    private long mapShutter(int value) {
-        float t = Math.max(0f, Math.min(1f, value / 100f));
-        double ratio = (double) mShutterMaxNs / Math.max(1L, mShutterMinNs);
-        return Math.round(mShutterMinNs * Math.pow(ratio, t));
+    private String formatFocus(float diopters) {
+        if (diopters <= 0.01f) {
+            return "\u221e";
+        }
+        float m = 1f / diopters;
+        return m >= 1f ? String.format(java.util.Locale.US, "%.1f m", m)
+                : String.format(java.util.Locale.US, "%d cm", Math.round(m * 100));
     }
 
-    private void onProChanged(String key, int value) {
-        if (mPro == null) {
-            return;
-        }
-        switch (key) {
-            case "iso":
-                mPro.setIso(value);
-                break;
-            case "shutter":
-                mPro.setShutterNs(mapShutter(value));
-                break;
-            case "focus":
-                mPro.setFocusDiopters(mFocusMaxDiopters * value / 100f);
-                break;
-            case "wb": {
-                int idx = Math.min(AWB_VALUES.length - 1,
-                        Math.round(value / 100f * (AWB_VALUES.length - 1)));
-                mPro.setAwbMode(AWB_VALUES[idx]);
-                break;
+    private int awbIndex() {
+        int mode = mPro != null ? mPro.awb() : 1;
+        for (int i = 0; i < AWB_VALUES.length; i++) {
+            if (AWB_VALUES[i] == mode) {
+                return i;
             }
-            default:
-                break;
         }
+        return 0;
     }
+
+    private final ProPanelView.Host mProHost = new ProPanelView.Host() {
+        @Override
+        public void onProProgress(@NonNull String key, int p) {
+            if (mPro == null) {
+                return;
+            }
+            switch (key) {
+                case "iso": {
+                    // fixing ISO fixes shutter too; start it where auto had it
+                    long sh = mPro.exposureManual() ? mPro.shutterNs() : liveShutter();
+                    mPro.setExposure(isoFromProgress(p), sh);
+                    break;
+                }
+                case "shutter": {
+                    int iso = mPro.exposureManual() ? mPro.iso() : liveIso();
+                    mPro.setExposure(iso, mapShutter(p));
+                    break;
+                }
+                case "focus":
+                    mPro.setFocusDiopters(mFocusMaxDiopters * p / 100f);
+                    break;
+                case "wb": {
+                    int idx = Math.min(AWB_VALUES.length - 1,
+                            Math.round(p / 100f * (AWB_VALUES.length - 1)));
+                    mPro.setAwbMode(AWB_VALUES[idx]);
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+
+        @Override
+        public void onProAuto(@NonNull String key) {
+            if (mPro == null) {
+                return;
+            }
+            switch (key) {
+                case "iso":
+                case "shutter":
+                    mPro.setExposureAuto();
+                    break;
+                case "focus":
+                    mPro.setFocusAuto();
+                    break;
+                case "wb":
+                    mPro.setAwbMode(AWB_VALUES[0]);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        @Override
+        public int proProgress(@NonNull String key) {
+            switch (key) {
+                case "iso":
+                    return progressFromIso(mPro != null && mPro.exposureManual()
+                            ? mPro.iso() : liveIso());
+                case "shutter":
+                    return progressFromShutter(mPro != null && mPro.exposureManual()
+                            ? mPro.shutterNs() : liveShutter());
+                case "focus": {
+                    float f = mPro != null && mPro.focusManual() ? mPro.focus()
+                            : Math.max(0f, mController.liveFocus());
+                    return mFocusMaxDiopters > 0f
+                            ? Math.round(100f * Math.min(1f, f / mFocusMaxDiopters)) : 0;
+                }
+                case "wb":
+                    return Math.round(100f * awbIndex() / (AWB_VALUES.length - 1));
+                default:
+                    return 0;
+            }
+        }
+
+        @NonNull
+        @Override
+        public String proValue(@NonNull String key) {
+            switch (key) {
+                case "iso":
+                    return String.valueOf(mPro != null && mPro.exposureManual()
+                            ? mPro.iso() : liveIso());
+                case "shutter":
+                    return formatShutterNs(mPro != null && mPro.exposureManual()
+                            ? mPro.shutterNs() : liveShutter());
+                case "focus": {
+                    if (mPro != null && mPro.focusManual()) {
+                        return formatFocus(mPro.focus());
+                    }
+                    float live = mController.liveFocus();
+                    return live >= 0f ? formatFocus(live) : "AF";
+                }
+                case "wb":
+                    return AWB_PRESETS[awbIndex()];
+                default:
+                    return "";
+            }
+        }
+
+        @Override
+        public boolean proIsAuto(@NonNull String key) {
+            if (mPro == null) {
+                return true;
+            }
+            switch (key) {
+                case "iso":
+                case "shutter":
+                    return !mPro.exposureManual();
+                case "focus":
+                    return !mPro.focusManual();
+                case "wb":
+                    return !mPro.awbManual();
+                default:
+                    return true;
+            }
+        }
+
+        @NonNull
+        @Override
+        public String proHint(@NonNull String key) {
+            switch (key) {
+                case "iso":
+                    return getString(R.string.pro_hint_iso);
+                case "shutter":
+                    return getString(R.string.pro_hint_shutter);
+                case "focus":
+                    return getString(R.string.pro_hint_focus);
+                default:
+                    return getString(R.string.pro_hint_wb);
+            }
+        }
+    };
 
     // ---- Thumbnail / gallery -------------------------------------------
 
@@ -1113,16 +1718,17 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
 
     private void showToast(String text) {
         mToast.setText(text);
-        mToast.setVisibility(View.VISIBLE);
-        mToast.setAlpha(0f);
-        mToast.animate().alpha(1f).setDuration(180).start();
+        mToastGlass.animate().cancel();
+        mToastGlass.setVisibility(View.VISIBLE);
+        mToastGlass.setAlpha(0f);
+        mToastGlass.animate().alpha(1f).setDuration(180).start();
         mHandler.removeCallbacks(mHideToast);
         mHandler.postDelayed(mHideToast, 1800);
     }
 
     private final Runnable mHideToast = () -> {
-        mToast.animate().alpha(0f).setDuration(220).withEndAction(
-                () -> mToast.setVisibility(View.GONE)).start();
+        mToastGlass.animate().alpha(0f).setDuration(220).withEndAction(
+                () -> mToastGlass.setVisibility(View.GONE)).start();
     };
 
     // ---- QR / barcode ---------------------------------------------------
@@ -1232,6 +1838,14 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
     protected void onResume() {
         super.onResume();
         applyAutoRotate();
+        if (mBackdrop != null) {
+            mBackdrop.start();
+        }
+        if (mController != null) {
+            mController.setActive(true);
+        }
+        mHdrEnabled = PetalCamPrefs.hdr(this);
+        syncQuickSheet();
         if (mController != null) {
             mController.refreshQuality();
             mController.setHdrEnabled(mHdrEnabled);
@@ -1245,6 +1859,13 @@ public class PetalCamActivity extends AppCompatActivity implements CameraControl
     @Override
     protected void onPause() {
         super.onPause();
+        if (mBackdrop != null) {
+            mBackdrop.stop();
+        }
+        if (mController != null) {
+            mController.setActive(false);
+        }
+        hideQuickSheet();
         endHold();
         mStartRecordingAfterBind = false;
         mHandler.removeCallbacks(mStartHeldRecording);

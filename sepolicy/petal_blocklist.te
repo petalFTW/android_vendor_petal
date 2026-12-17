@@ -44,3 +44,7 @@ allow platform_app petal_blocklist_data_file:dir
     { search write add_name remove_name getattr open read };
 allow platform_app petal_blocklist_data_file:file
     { create open read write getattr setattr unlink };
+
+# init bind mounts our hosts over /system/etc/hosts but it keeps the data label,
+# so netd's resolver got denied and the whole blocklist did nothing. let it read
+allow netd petal_blocklist_data_file:file r_file_perms;

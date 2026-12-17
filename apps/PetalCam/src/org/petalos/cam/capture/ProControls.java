@@ -38,84 +38,113 @@ public final class ProControls {
     private static final String TAG = "PetalCamPro";
 
     private final Camera2CameraControl mControl;
-    private boolean mHasIso;
-    private boolean mHasShutter;
-    private boolean mHasFocus;
+    // 0 / -1 = auto. ISO and shutter travel together: the sensor can't hold
+    // one fixed while auto-exposure drives the other
+    private int mIso;
+    private long mShutterNs;
+    private float mFocus = -1f;
+    private int mAwb = CaptureRequest.CONTROL_AWB_MODE_AUTO;
 
     public ProControls(@NonNull CameraControl control) {
         mControl = Camera2CameraControl.from(control);
     }
 
-    /** AE off + fixed sensitivity. */
-    public void setIso(int iso) {
-        try {
-            CaptureRequestOptions options = new CaptureRequestOptions.Builder()
-                    .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE,
-                            CaptureRequest.CONTROL_AE_MODE_OFF)
-                    .setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                    .build();
-            mControl.addCaptureRequestOptions(options);
-            mHasIso = true;
-        } catch (Throwable t) {
-            Log.d(TAG, "ISO not settable", t);
-        }
+    /** Fix exposure. Whichever half isn't given is seeded from the live auto value. */
+    public void setExposure(int iso, long shutterNs) {
+        mIso = iso;
+        mShutterNs = shutterNs;
+        apply();
     }
 
-    /** AE off + fixed exposure time in nanoseconds. */
-    public void setShutterNs(long ns) {
-        try {
-            CaptureRequestOptions options = new CaptureRequestOptions.Builder()
-                    .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE,
-                            CaptureRequest.CONTROL_AE_MODE_OFF)
-                    .setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, ns)
-                    .build();
-            mControl.addCaptureRequestOptions(options);
-            mHasShutter = true;
-        } catch (Throwable t) {
-            Log.d(TAG, "Shutter not settable", t);
-        }
+    public void setExposureAuto() {
+        mIso = 0;
+        mShutterNs = 0;
+        apply();
+    }
+
+    public boolean exposureManual() {
+        return mIso > 0 && mShutterNs > 0;
+    }
+
+    public int iso() {
+        return mIso;
+    }
+
+    public long shutterNs() {
+        return mShutterNs;
     }
 
     /** AF off + fixed focal distance in dioptres (0 = infinity). */
     public void setFocusDiopters(float diopters) {
-        try {
-            CaptureRequestOptions options = new CaptureRequestOptions.Builder()
-                    .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE,
-                            CaptureRequest.CONTROL_AF_MODE_OFF)
-                    .setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, diopters)
-                    .build();
-            mControl.addCaptureRequestOptions(options);
-            mHasFocus = true;
-        } catch (Throwable t) {
-            Log.d(TAG, "Focus not settable", t);
-        }
+        mFocus = Math.max(0f, diopters);
+        apply();
+    }
+
+    public void setFocusAuto() {
+        mFocus = -1f;
+        apply();
+    }
+
+    public boolean focusManual() {
+        return mFocus >= 0f;
+    }
+
+    public float focus() {
+        return mFocus;
     }
 
     /** AWB preset mode (see CameraMetadata.CONTROL_AWB_MODE_*). */
     public void setAwbMode(int mode) {
-        try {
-            CaptureRequestOptions options = new CaptureRequestOptions.Builder()
-                    .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, mode)
-                    .build();
-            mControl.addCaptureRequestOptions(options);
-        } catch (Throwable t) {
-            Log.d(TAG, "AWB not settable", t);
-        }
+        mAwb = mode;
+        apply();
+    }
+
+    public boolean awbManual() {
+        return mAwb != CaptureRequest.CONTROL_AWB_MODE_AUTO;
+    }
+
+    public int awb() {
+        return mAwb;
     }
 
     /** Return to full auto. */
     public void reset() {
+        mIso = 0;
+        mShutterNs = 0;
+        mFocus = -1f;
+        mAwb = CaptureRequest.CONTROL_AWB_MODE_AUTO;
         try {
             mControl.clearCaptureRequestOptions();
         } catch (Throwable t) {
             Log.d(TAG, "Reset failed", t);
         }
-        mHasIso = false;
-        mHasShutter = false;
-        mHasFocus = false;
     }
 
     public boolean isManual() {
-        return mHasIso || mHasShutter || mHasFocus;
+        return exposureManual() || focusManual() || awbManual();
+    }
+
+    // one complete request every time, so no half-applied state lingers
+    private void apply() {
+        try {
+            CaptureRequestOptions.Builder b = new CaptureRequestOptions.Builder();
+            if (exposureManual()) {
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE,
+                        CaptureRequest.CONTROL_AE_MODE_OFF);
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, mIso);
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, mShutterNs);
+            }
+            if (focusManual()) {
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE,
+                        CaptureRequest.CONTROL_AF_MODE_OFF);
+                b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, mFocus);
+            }
+            if (awbManual()) {
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, mAwb);
+            }
+            mControl.setCaptureRequestOptions(b.build());
+        } catch (Throwable t) {
+            Log.d(TAG, "Pro options not applied", t);
+        }
     }
 }

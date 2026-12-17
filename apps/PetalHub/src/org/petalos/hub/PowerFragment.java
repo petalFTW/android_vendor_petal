@@ -18,7 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-// idle power controls, of course
+// surge core: boost engine up top, idle sleep below
 public final class PowerFragment extends PetalPreferenceFragment {
     private static final String KEY_ENABLED = "petal_idle_power_enabled";
     private static final String KEY_PROFILE = "petal_idle_power_profile";
@@ -29,10 +29,22 @@ public final class PowerFragment extends PetalPreferenceFragment {
     private static final String KEY_AUTO = "petal_idle_power_auto";
     private static final String KEY_STATUS = "petal_idle_power_status";
     private static final String KEY_APPLIED = "petal_idle_power_applied";
+    private static final String KEY_SURGE_ENABLED = "petal_surge_core_enabled";
+    private static final String KEY_SURGE_LIGHT_FLOOR = "petal_surge_core_light_floor";
+    private static final String KEY_SURGE_STATUS = "petal_surge_core_status";
+    private static final String KEY_REFRESH_MODE = "petal_refresh_mode";
+    private static final String KEY_REFRESH_APPS = "petal_refresh_60_packages";
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.power, rootKey);
+
+        // engine lives in system_server and watches these itself, no broadcast needed
+        bindSurgeSwitch(KEY_SURGE_ENABLED, true);
+        bindSurgeSwitch(KEY_SURGE_LIGHT_FLOOR, false);
+        bindRefresh();
+        bindGlobalList("petal_screen_off_doze_min", 10, R.string.power_deep_sleep_summary);
+        bindGlobalSwitch("petal_smart_5g", true);
 
         SwitchPreferenceCompat enabled = findPreference(KEY_ENABLED);
         enabled.setChecked(getInt(KEY_ENABLED, 1) != 0);
@@ -89,6 +101,120 @@ public final class PowerFragment extends PetalPreferenceFragment {
         // the service writes status on every screen cycle, re-read it whenever we come back
         updateStatus();
         updateAudit();
+        updateSurgeStatus();
+    }
+
+    private void bindSurgeSwitch(String key, boolean defaultOn) {
+        SwitchPreferenceCompat preference = findPreference(key);
+        preference.setChecked(getInt(key, defaultOn ? 1 : 0) != 0);
+        preference.setOnPreferenceChangeListener((unused, value) -> {
+            putInt(key, (Boolean) value ? 1 : 0);
+            // engine reacts async, give it a sec before re-reading
+            android.view.View v = getView();
+            if (v != null) v.postDelayed(this::updateSurgeStatus, 800);
+            return true;
+        });
+    }
+
+    // surge watches both keys itself, nothing to poke
+    private void bindRefresh() {
+        ListPreference mode = findPreference(KEY_REFRESH_MODE);
+        MultiSelectListPreference apps = findPreference(KEY_REFRESH_APPS);
+        mode.setValue(Integer.toString(getInt(KEY_REFRESH_MODE, 0) == 1 ? 1 : 0));
+        mode.setSummaryProvider(p -> getString("1".equals(((ListPreference) p).getValue())
+                ? R.string.surge_refresh_optimised_summary : R.string.surge_refresh_standard_summary));
+
+        populateApps(apps);
+        apps.setOnPreferenceChangeListener((preference, value) -> {
+            @SuppressWarnings("unchecked") Set<String> picked = (Set<String>) value;
+            // keep default-list apps that aren't installed, so they're capped if they show up later
+            Set<String> keep = new LinkedHashSet<>(picked);
+            Set<String> shown = new LinkedHashSet<>();
+            for (CharSequence v : apps.getEntryValues()) shown.add(v.toString());
+            for (String old : savedApps()) if (!shown.contains(old)) keep.add(old);
+            putString(KEY_REFRESH_APPS, String.join(",", keep));
+            updateRefreshAppsSummary(apps, picked.size(), "1".equals(mode.getValue()));
+            return true;
+        });
+        mode.setOnPreferenceChangeListener((preference, value) -> {
+            boolean plus = "1".equals(value);
+            putInt(KEY_REFRESH_MODE, plus ? 1 : 0);
+            updateRefreshAppsSummary(apps, apps.getValues().size(), plus);
+            return true;
+        });
+        updateRefreshAppsSummary(apps, apps.getValues().size(), "1".equals(mode.getValue()));
+    }
+
+    private Set<String> savedApps() {
+        Set<String> out = new LinkedHashSet<>();
+        String raw = getStringSetting(KEY_REFRESH_APPS);
+        if (raw == null) return out;
+        for (String p : raw.split(",")) if (!p.trim().isEmpty()) out.add(p.trim());
+        return out;
+    }
+
+    private void populateApps(MultiSelectListPreference preference) {
+        PackageManager pm = requireContext().getPackageManager();
+        List<ApplicationInfo> list = new ArrayList<>(pm.getInstalledApplications(0));
+        list.removeIf(app -> (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                || pm.getLaunchIntentForPackage(app.packageName) == null);
+        list.sort(Comparator.comparing(app -> app.loadLabel(pm).toString(),
+                String.CASE_INSENSITIVE_ORDER));
+        CharSequence[] labels = new CharSequence[list.size()];
+        CharSequence[] values = new CharSequence[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            labels[i] = list.get(i).loadLabel(pm) + "\n" + list.get(i).packageName;
+            values[i] = list.get(i).packageName;
+        }
+        preference.setEntries(labels);
+        preference.setEntryValues(values);
+        // only tick what's actually installed, the rest rides along hidden
+        Set<String> installed = new LinkedHashSet<>(Arrays.asList(
+                Arrays.stream(values).map(CharSequence::toString).toArray(String[]::new)));
+        Set<String> ticked = new LinkedHashSet<>();
+        for (String p : savedApps()) if (installed.contains(p)) ticked.add(p);
+        preference.setValues(ticked);
+    }
+
+    private void updateRefreshAppsSummary(MultiSelectListPreference apps, int count, boolean plus) {
+        apps.setEnabled(!plus);
+        if (plus) apps.setSummary(R.string.surge_refresh_apps_all);
+        else if (count == 0) apps.setSummary(R.string.surge_refresh_apps_none);
+        else apps.setSummary(getString(R.string.surge_refresh_apps_count, count));
+    }
+
+    private void updateSurgeStatus() {
+        if (!isAdded()) return;
+        Preference status = findPreference("surge_core_status");
+        if (status == null) return;
+        String s = getStringSetting(KEY_SURGE_STATUS);
+        int res;
+        if (s == null) res = R.string.surge_core_status_starting;
+        else if (s.equals("active")) res = R.string.surge_core_status_active;
+        else if (s.equals("tripped")) res = R.string.surge_core_status_tripped;
+        else if (s.equals("errors")) res = R.string.surge_core_status_errors;
+        else if (s.equals("unsupported")) res = R.string.surge_core_status_unsupported;
+        else res = R.string.surge_core_status_off;
+        status.setSummary(res);
+    }
+
+    // deviceidle + phone read these from Global, not the System table the rest of this page uses
+    private void bindGlobalList(String key, int defaultValue, int summaryRes) {
+        ListPreference preference = findPreference(key);
+        android.content.ContentResolver cr = requireContext().getContentResolver();
+        preference.setValue(Integer.toString(
+                android.provider.Settings.Global.getInt(cr, key, defaultValue)));
+        preference.setSummaryProvider(p -> getString(summaryRes, ((ListPreference) p).getEntry()));
+        preference.setOnPreferenceChangeListener((unused, newValue) ->
+                android.provider.Settings.Global.putInt(cr, key, Integer.parseInt((String) newValue)));
+    }
+
+    private void bindGlobalSwitch(String key, boolean defaultOn) {
+        SwitchPreferenceCompat preference = findPreference(key);
+        android.content.ContentResolver cr = requireContext().getContentResolver();
+        preference.setChecked(android.provider.Settings.Global.getInt(cr, key, defaultOn ? 1 : 0) != 0);
+        preference.setOnPreferenceChangeListener((unused, value) ->
+                android.provider.Settings.Global.putInt(cr, key, (Boolean) value ? 1 : 0));
     }
 
     private void bindList(String key, String defaultValue) {

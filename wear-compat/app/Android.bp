@@ -1,0 +1,38 @@
+//
+// Copyright (C) 2026 petalOS
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Watch: the phone+watch 2-in-1 manager. makes the watch profile, repacks + installs wear apps into it.
+// package name matters, petal microG only trusts .petalwear aliases this package installed
+android_app {
+    name: "PetalWatch",
+
+    srcs: ["src/main/java/**/*.java"],
+    resource_dirs: ["src/main/res"],
+    manifest: "src/main/AndroidManifest.xml",
+
+    // createProfile / startProfile / getUserInfo / bindServiceAsUser are system or hidden api
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    privapp_allowlist: "privapp-permissions-org.petalos.wearcompat.launcher.xml",
+
+    optimize: {
+        enabled: false,
+    },
+
+    // on-device signer for the repacked watch twins
+    static_libs: ["apksig-device"],
+
+    required: ["petal-watch-profile.xml"],
+}
+
+// pre-install the bits the watch profile needs at creation, also under strict user-type allowlisting
+prebuilt_etc {
+    name: "petal-watch-profile.xml",
+    src: "petal-watch-profile.xml",
+    sub_dir: "sysconfig",
+    system_ext_specific: true,
+}

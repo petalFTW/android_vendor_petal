@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.petalos.wearfixture.route.peer" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35" />
+    <permission android:name="org.petalos.wearfixture.route.REQUEST" android:protectionLevel="signature" />
+    <queries><package android:name="org.petalos.wearfixture.route.client" /></queries>
+    <application android:label="Wear Route Companion">
+        <provider android:name="org.petalos.wearfixture.RouteProvider" android:exported="true"
+            android:permission="org.petalos.wearfixture.route.REQUEST"
+            android:authorities="org.petalos.wearfixture.route.endpoint" />
+    </application>
+</manifest>

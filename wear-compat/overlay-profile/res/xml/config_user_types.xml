@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- the watch lives here: same lock, starts with the phone, apps sit in the normal launcher with a badge -->
+<user-types>
+    <profile-type
+        name="org.petalos.profile.WATCH"
+        max-allowed-per-parent="1"
+        icon-badge="@*android:drawable/ic_corp_icon_badge_case"
+        badge-plain="@*android:drawable/ic_corp_badge_case"
+        badge-no-background="@*android:drawable/ic_corp_badge_no_background">
+        <!-- petal fork should swap these for a "Watch %1$s" string + watch glyph; stock work ones on the rig -->
+        <badge-labels>
+            <item res="@*android:string/managed_profile_label_badge" />
+        </badge-labels>
+        <badge-colors>
+            <item res="@*android:color/profile_badge_1" />
+        </badge-colors>
+        <badge-colors-dark>
+            <item res="@*android:color/profile_badge_1_dark" />
+        </badge-colors-dark>
+        <user-properties
+            showInLauncher="0"
+            startWithParent="true"
+            showInSettings="0"
+            showInQuietMode="2"
+            showInSharingSurfaces="0"
+            credentialShareableWithParent="true"
+            mediaSharedWithParent="false"
+            deleteAppWithParent="false" />
+    </profile-type>
+</user-types>

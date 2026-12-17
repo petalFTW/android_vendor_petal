@@ -1,0 +1,1788 @@
+message jaev {
+  repeated message b = 1; -> jaes
+  enum c = 2;
+}
+message jagd {
+  repeated(packed) enum c = 1;
+  string d = 2;
+  repeated message e = 3; -> jagc
+  repeated message f = 5; -> jafu
+  message g = 6; -> jnic
+  repeated message h = 7; -> jafv
+  repeated message i = 8; -> jagb
+  string j = 9;
+}
+message jaes {
+  message c = 1; -> jagv
+  bool d = 2;
+  int64 e = 3;
+  message f = 4; -> jacn
+  bool g = 5;
+  int64 h = 6;
+  bool i = 7;
+  int32 j = 8;
+  message k = 9; -> jaep
+  repeated message l = 10; -> izup
+  bool m = 11;
+  enum n = 12;
+  message o = 13; -> izzs
+  message p = 14; -> jaem
+}
+message jagc {
+  string b = 1;
+  int64 c = 2;
+  int64 d = 3;
+}
+message jafu {
+  string b = 1;
+  string c = 2;
+}
+// jnic: not in this dex
+message jafv {
+  enum b = 1;
+  string c = 2;
+}
+message jagb {
+  enum d = 1;
+  oneof message oneof0 = 2; -> jafx
+  oneof message oneof0 = 3; -> jafy
+  oneof message oneof0 = 4; -> jafw
+  oneof message oneof0 = 6; -> jafz
+}
+message jagv {
+  oneof message oneof0 = 1; -> izyx
+  oneof message oneof0 = 2; -> izxu
+  oneof message oneof0 = 3; -> izzh
+  oneof message oneof0 = 4; -> izvy
+  oneof message oneof0 = 5; -> izwm
+  oneof message oneof0 = 6; -> jacu
+  oneof message oneof0 = 7; -> izyr
+  oneof message oneof0 = 8; -> izxh
+  oneof message oneof0 = 10; -> izxp
+  oneof message oneof0 = 11; -> jadz
+  oneof message oneof0 = 12; -> izyu
+}
+message jacn {
+  string c = 1;
+  bytes d = 2;
+  bytes e = 3;
+  message f = 4; -> iyjq
+  int64 g = 5;
+  message h = 6; -> jacq
+  message i = 7; -> jacp
+  message j = 8; -> jacp
+}
+message jaep {
+  repeated message b = 1; -> jaeo
+}
+message izup {
+  enum d = 1;
+  oneof int64 oneof0 = 2;
+  oneof int64 oneof0 = 4;
+  oneof string oneof0 = 5;
+  oneof enum oneof0 = 6;
+  oneof string oneof0 = 7;
+  oneof message oneof0 = 8; -> izmx
+}
+message izzs {
+  repeated message b = 1; -> izzq
+}
+message jaem {
+  message c = 1; -> jael
+}
+message jafx {
+  string c = 1;
+  int64 d = 2;
+}
+message jafy {
+  string c = 1;
+  enum d = 2;
+}
+message jafw {
+  string c = 1;
+  repeated string d = 2;
+}
+message jafz {
+  string c = 1;
+}
+message izyx {
+  string c = 1;
+  message d = 3; -> izue
+  message e = 4; -> iztq
+  message f = 5; -> izuq
+  enum h = 11;
+  message i = 16; -> izlr
+  message j = 17; -> iztn
+  string g = 21;
+}
+message izxu {
+  string c = 1;
+  message d = 3; -> izue
+  message e = 4; -> iztq
+  message f = 5; -> izuq
+  message g = 7; -> izxt
+  string h = 12;
+  enum i = 14;
+  message j = 16; -> izlr
+  message k = 17; -> iztn
+}
+message izzh {
+  string c = 1;
+  message d = 3; -> izue
+  message e = 4; -> iztq
+  message f = 5; -> izuq
+  message j = 15;
+  message g = 16; -> iyjq
+  message h = 17; -> izlr
+  message i = 18; -> iztn
+}
+message izvy {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  message h = 6; -> izvz
+  message i = 7; -> izvx
+  message g = 15; -> iztn
+  message j = 16; -> iyyx
+  message k = 17; -> izlr
+}
+message izwm {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  string h = 5;
+  message i = 6; -> izwe
+  message j = 7; -> izwe
+  message k = 8; -> izwn
+  string l = 9;
+  message m = 12; -> izwo
+  message g = 13; -> iztn
+  message p = 16; -> iyyx
+  message q = 20; -> izwn
+  message r = 21; -> izlr
+  message n = 25; -> izwh
+  message o = 26; -> izwl
+}
+message jacu {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  message g = 5; -> iztn
+  message h = 6; -> izlr
+  message i = 7; -> iyyx
+  string j = 16;
+  string k = 17;
+  enum l = 18;
+}
+message izyr {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  message g = 5; -> iztn
+  message h = 6; -> izlr
+}
+message izxh {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  message g = 5; -> iztn
+  message h = 6; -> izlr
+  repeated message i = 8; -> jaee
+  message j = 9; -> jadw
+}
+message izxp {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> iztq
+  message f = 4; -> izuq
+  message g = 5; -> iztn
+  message h = 6; -> izlr
+}
+message jadz {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> izuq
+  message f = 4; -> iztn
+  message g = 5; -> izlr
+  message h = 6; -> jadw
+  repeated message i = 7; -> jaee
+}
+message izyu {
+  string c = 1;
+  message d = 2; -> izue
+  message e = 3; -> izuq
+  message f = 4; -> iztn
+  message g = 5; -> izlr
+  enum h = 6;
+}
+message iyjq {
+  message c = 1; -> jrrh
+  message d = 2; -> jrru
+  message e = 3; -> jnes
+}
+message jacq {
+  string b = 1;
+  string c = 2;
+  string d = 3;
+}
+// jacp: not in this dex
+message jaeo {
+  string b = 1;
+  int64 c = 2;
+}
+message izmx {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+}
+message izzq {
+  string b = 1;
+}
+message jael {
+  string b = 1;
+  enum c = 2;
+  int64 d = 3;
+}
+message izue {
+  string c = 1;
+  message d = 2; -> jnic
+  bool f = 4;
+  bool g = 5;
+  enum h = 6;
+  bool i = 8;
+  bool j = 9;
+  bool k = 10;
+  enum l = 11;
+  message m = 13; -> izte
+  message n = 14; -> iztz
+  message o = 15; -> izug
+  message e = 16; -> jnic
+  enum p = 17;
+  enum q = 18;
+  message r = 19; -> iyjw
+  message s = 20; -> izuj
+  message t = 21; -> izty
+  enum u = 22;
+  enum v = 24;
+  bool w = 25;
+  message x = 26; -> izun
+  message y = 27; -> izth
+  string z = 28;
+  message A = 29;
+  repeated string B = 31;
+  enum C = 32;
+  message D = 36;
+}
+message iztq {
+  string b = 1;
+  string c = 2;
+  string d = 3;
+  repeated message e = 5; -> izts
+  message f = 9; -> iztt
+}
+message izuq {
+  string c = 1;
+  message d = 2; -> izti
+  repeated message f = 4; -> izux
+  bool g = 5;
+  message h = 6; -> iztl
+  int64 i = 7;
+  bool j = 10;
+  message k = 12; -> izuf
+  message e = 13; -> izuv
+  bool l = 14;
+  bool m = 15;
+  bool n = 16;
+}
+message izlr {
+  message c = 1; -> izbz
+  message e = 2; -> izdf
+  message f = 3; -> izdn
+  message d = 4; -> izbz
+  message g = 5; -> izfg
+  message h = 6; -> izbw
+  message i = 7; -> izny
+  message j = 8; -> izdp
+  message k = 9; -> izfd
+  message m = 10; -> izfj
+  message n = 12; -> izdp
+  message o = 13; -> izos
+  message p = 14;
+  message l = 15; -> izfj
+}
+message iztn {
+  string c = 1;
+  message d = 2; -> iztm
+  string e = 3;
+  string f = 4;
+  string g = 5;
+  message h = 6; -> jrrf
+  int32 i = 7;
+}
+message izxt {
+  message c = 1; -> iyjs
+}
+message izvz {
+  string b = 2;
+}
+message izvx {
+  message b = 3; -> iyjq
+}
+message iyyx {
+  message c = 15;
+}
+message izwe {
+  string b = 3;
+  string c = 5;
+}
+message izwn {
+  string c = 1;
+  message d = 7; -> iyjq
+  message e = 8; -> iyjq
+  message j = 9;
+  string g = 14;
+  string h = 15;
+  message f = 17; -> jrrf
+  enum i = 20;
+}
+message izwo {
+  string b = 1;
+}
+message izwh {
+  message b = 1; -> izwi
+}
+message izwl {
+  repeated message b = 1; -> izwk
+}
+message jaee {
+  string c = 1;
+  string d = 2;
+  string e = 5;
+}
+message jadw {
+  int32 c = 1;
+  int32 d = 2;
+  message e = 3; -> izti
+  string f = 4;
+  string g = 5;
+  bool h = 6;
+  repeated message i = 7; -> jadv
+  repeated string j = 9;
+}
+message jrrh {
+  int32 b = 1;
+  int32 c = 2;
+  int32 d = 3;
+}
+message jrru {
+  int32 b = 1;
+  int32 c = 2;
+  int32 d = 3;
+  int32 e = 4;
+}
+// jnes: not in this dex
+message izmz {
+  string d = 1;
+  oneof string oneof0 = 2;
+  oneof message oneof0 = 3; -> izmv
+  oneof message oneof0 = 4; -> ihnc
+}
+message izte {
+  enum b = 1;
+}
+message iztz {
+  bool b = 1;
+}
+message izug {
+  string b = 1;
+  string c = 2;
+}
+message iyjw {
+  enum b = 1;
+}
+message izuj {
+  enum c = 1;
+  repeated(packed) enum d = 2;
+}
+message izty {
+  string c = 1;
+  string d = 2;
+  repeated(packed) enum e = 3;
+}
+message izun {
+  string b = 1;
+  enum c = 3;
+  enum d = 4;
+}
+message izth {
+  string c = 1;
+  repeated message d = 4; -> iztg
+}
+message izts {
+  int64 b = 3;
+  enum c = 4;
+}
+message iztt {
+  string b = 1;
+}
+message izti {
+  enum b = 1;
+  string c = 2;
+  string e = 3;
+  enum d = 5;
+  string f = 6;
+}
+// izux: not in this dex
+message iztl {
+  int64 b = 1;
+  string c = 2;
+}
+message izuf {
+  int64 b = 1;
+  string c = 2;
+}
+message izuv {
+  enum d = 1;
+  string e = 2;
+  enum f = 3;
+  string g = 4;
+  oneof message oneof0 = 5; -> izuu
+  oneof bool oneof0 = 6;
+  oneof message oneof0 = 7; -> izus
+}
+message izbz {
+  message c = 1; -> jrrf
+  message d = 2; -> jrrf
+  message e = 3; -> jrrf
+  message f = 4; -> jrrf
+  message g = 5; -> jrrf
+  message i = 6; -> jrrf
+  message j = 7; -> jrrf
+  message k = 8; -> jrrf
+  message l = 9; -> jrrf
+  message n = 10; -> jrrf
+  message o = 11; -> jrrf
+  message p = 12; -> jrrf
+  message h = 13; -> jrrf
+  message m = 14; -> jrrf
+  message q = 15; -> jrrf
+  message r = 16; -> jrrf
+}
+message izdf {
+  message c = 1; -> izba
+  repeated message d = 2; -> izbn
+  message e = 3; -> izde
+  message f = 4; -> izbz
+  message g = 5; -> izbz
+  bool h = 6;
+  float i = 7;
+}
+message izdn {
+  repeated message b = 1; -> izdl
+  bool c = 2;
+}
+message izfg {
+  int32 c = 1;
+  message d = 2; -> izcx
+  message e = 3; -> izfe
+  repeated message f = 4; -> izff
+}
+message izbw {
+  message b = 1; -> izbv
+}
+message izny {
+  message b = 2; -> iznx
+}
+message izdp {
+  repeated message c = 1; -> izdh
+  message e = 2; -> izog
+  message f = 3; -> izdc
+  repeated message g = 4; -> izdh
+  message i = 5; -> izcg
+  message j = 6; -> jgzj
+  message h = 7; -> izcz
+  bool d = 9;
+}
+message izfd {
+  message c = 1; -> izfc
+  string d = 2;
+  string e = 3;
+}
+message izfj {
+  message c = 1; -> izfh
+  message d = 2; -> izfi
+  message e = 3; -> iyzu
+}
+message izos {
+  message c = 1; -> izot
+  message d = 2; -> izdp
+  message e = 3; -> izdp
+  message f = 4; -> izdp
+}
+message iztm {
+  string b = 1;
+  enum c = 2;
+}
+message jrrf {
+  float c = 1;
+  float d = 2;
+  float e = 3;
+  message f = 4; -> jnfi
+}
+message iyjs {
+  int64 b = 1;
+  string c = 2;
+}
+message izwi {
+  message b = 4; -> izwe
+  message c = 5; -> izwe
+  message d = 6; -> izwn
+  string e = 11;
+  repeated string f = 12;
+  message g = 15; -> izwg
+}
+message izwk {
+  message b = 1; -> izwi
+  repeated message c = 2; -> izwj
+}
+message jadv {
+  int32 e = 1;
+  string f = 2;
+  string g = 3;
+  string h = 5;
+  enum i = 6;
+  int32 j = 7;
+  oneof message oneof0 = 8; -> jada
+  oneof message oneof0 = 9; -> jacx
+  oneof message oneof0 = 10; -> jadb
+  oneof message oneof0 = 11; -> jacz
+}
+message izmv {
+  string b = 1;
+  map c = 2; -> jnir.i
+}
+message ihnc {
+  string c = 2;
+}
+message iztg {
+  string b = 1;
+  enum c = 2;
+}
+message izuu {
+  int32 b = 1;
+  repeated message c = 3; -> izut
+}
+message izus {
+  oneof message oneof0 = 1; -> izur
+}
+message izba {
+  message c = 1; -> izku
+  message e = 2; -> izmz
+  message g = 3; -> izmz
+  message h = 4; -> izmz
+  message i = 5; -> iyzu
+  enum j = 6;
+  message f = 7; -> izmz
+  message d = 8; -> izku
+  message k = 9; -> izom
+  message l = 10; -> izfq
+}
+message izbn {
+  message e = 1; -> izgg
+  oneof message oneof0 = 2; -> izbf
+  oneof message oneof0 = 3; -> izbp
+  oneof message oneof0 = 4; -> izbd
+  oneof message oneof0 = 5; -> izbl
+  message f = 7; -> iyzu
+  message g = 8; -> izcx
+  message h = 9; -> izom
+}
+message izde {
+  string c = 1;
+  message d = 3; -> izfq
+}
+message izdl {
+  message e = 1; -> izgg
+  message f = 2; -> izhv
+  oneof message oneof0 = 3; -> izil
+  oneof message oneof0 = 4; -> izhg
+  oneof message oneof0 = 5; -> izgq
+  oneof message oneof0 = 6; -> izhk
+  oneof message oneof0 = 7; -> izir
+  oneof message oneof0 = 8; -> izhb
+  oneof message oneof0 = 9; -> izhn
+  oneof message oneof0 = 11; -> izkl
+  oneof message oneof0 = 13; -> izki
+  oneof message oneof0 = 14; -> izim
+  message g = 15; -> iyzu
+  oneof message oneof0 = 16; -> izgt
+  message i = 17; -> izcx
+  oneof message oneof0 = 18; -> izhj
+  oneof message oneof0 = 19; -> izhh
+  oneof message oneof0 = 20; -> izha
+  oneof message oneof0 = 21; -> izgw
+  oneof message oneof0 = 22; -> izhv
+  enum j = 23;
+  oneof message oneof0 = 24; -> izhv
+  oneof message oneof0 = 25; -> izin
+  oneof message oneof0 = 26; -> izkg
+  oneof message oneof0 = 27; -> izht
+  oneof message oneof0 = 28; -> izjl
+  oneof message oneof0 = 29; -> izhz
+  oneof message oneof0 = 30; -> izgz
+  oneof message oneof0 = 31; -> izjr
+  oneof message oneof0 = 32; -> izje
+  oneof message oneof0 = 33; -> izhv
+  oneof message oneof0 = 34; -> izie
+  oneof message oneof0 = 36; -> izhw
+  oneof message oneof0 = 37; -> izea
+  oneof message oneof0 = 38; -> izhd
+  message l = 39; -> izcx
+  oneof message oneof0 = 40; -> izjj
+  oneof message oneof0 = 41; -> izhk
+  enum k = 42;
+  oneof message oneof0 = 43; -> izhk
+  oneof message oneof0 = 44; -> izea
+  oneof message oneof0 = 45; -> izja
+  oneof message oneof0 = 46; -> izhf
+  oneof message oneof0 = 47; -> izib
+  oneof message oneof0 = 48; -> izik
+  oneof message oneof0 = 49; -> izit
+  oneof message oneof0 = 50; -> izhk
+  oneof message oneof0 = 51; -> izex
+  oneof message oneof0 = 52; -> izhl
+  message h = 53; -> izom
+  oneof message oneof0 = 54; -> izih
+  oneof message oneof0 = 55; -> izjd
+  oneof message oneof0 = 56; -> izhm
+  oneof message oneof0 = 57; -> izjn
+  oneof message oneof0 = 58; -> izjh
+  enum m = 59;
+  oneof message oneof0 = 60; -> izis
+  oneof message oneof0 = 61; -> izij
+  oneof message oneof0 = 62; -> izgv
+  oneof message oneof0 = 63; -> izdj
+  oneof message oneof0 = 64; -> izho
+  oneof message oneof0 = 65; -> izjp
+  oneof message oneof0 = 66; -> izgo
+  oneof message oneof0 = 67; -> iziz
+  oneof message oneof0 = 68; -> izdq
+  oneof message oneof0 = 69; -> izjc
+  oneof message oneof0 = 70; -> izip
+  oneof message oneof0 = 71; -> izia
+  oneof message oneof0 = 72; -> izhi
+  oneof message oneof0 = 73; -> izif
+  oneof message oneof0 = 74; -> izjs
+  oneof message oneof0 = 75; -> izjv
+  oneof message oneof0 = 76; -> izdt
+  oneof message oneof0 = 77; -> iziv
+  oneof message oneof0 = 78; -> izdx
+}
+message izcx {
+  repeated(packed) enum c = 1;
+  message d = 2; -> izcq
+  message e = 3; -> izct
+  repeated message f = 4; -> izcp
+  repeated message g = 7; -> izck
+}
+message izfe {
+  message b = 1; -> izba
+  repeated message c = 2; -> izbn
+  string d = 3;
+}
+message izff {
+  message b = 1; -> izmz
+  enum c = 2;
+  message d = 3; -> izcx
+}
+message izbv {
+  message c = 1; -> izba
+  repeated message d = 2; -> izbn
+}
+message iznx {
+  message c = 1; -> izba
+  repeated message d = 2; -> izbn
+  string e = 3;
+}
+message izdh {
+  oneof message oneof0 = 1; -> izdf
+  oneof message oneof0 = 2; -> izdn
+  enum d = 3;
+  oneof message oneof0 = 5; -> izoo
+}
+message izog {
+  message c = 1; -> izmz
+  message e = 2; -> izoe
+  message f = 3; -> izof
+  message d = 4; -> izmz
+}
+message izdc {
+  repeated message c = 1; -> izdh
+  message e = 2; -> izda
+  message d = 3; -> izdd
+}
+message izcg {
+  enum b = 1;
+  message c = 2; -> izcc
+}
+// jgzj: not in this dex
+message izcz {
+  message c = 1; -> iyzu
+  message d = 2; -> izmz
+  enum e = 3;
+  enum f = 4;
+  bool g = 6;
+}
+message izfc {
+  message c = 1; -> izba
+  repeated message d = 2; -> izbn
+  string e = 3;
+}
+message izfh {
+  message c = 1; -> izba
+  message d = 3; -> izaz
+}
+message izfi {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> izmz
+}
+message iyzu {
+  string e = 1;
+  oneof message oneof0 = 2; -> izaf
+  oneof message oneof0 = 4; -> izab
+  oneof message oneof0 = 6; -> izaa
+  oneof message oneof0 = 7; -> izak
+  oneof message oneof0 = 8; -> izap
+  oneof message oneof0 = 9; -> izaa
+  oneof message oneof0 = 10; -> jrzl
+  oneof message oneof0 = 11; -> izai
+  message f = 12; -> jgzj
+  oneof message oneof0 = 13; -> iyzr
+  oneof message oneof0 = 14; -> iyzv
+  oneof message oneof0 = 15; -> izag
+  enum g = 16;
+  message h = 17; -> izom
+  oneof message oneof0 = 18; -> izad
+  oneof message oneof0 = 19; -> iyzx
+  oneof message oneof0 = 115; -> iyzy
+}
+message izot {
+  string c = 1;
+  string d = 2;
+  string e = 3;
+  message f = 5; -> jrrf
+}
+message jnfi {
+  float b = 1;
+}
+message izwg {
+  enum b = 1;
+}
+// izwj: no message info (enum or not a message)
+message jada {
+  string b = 1;
+}
+message jacx {
+  message c = 1; -> jrrh
+}
+message jadb {
+  message c = 1; -> jrru
+}
+message jacz {
+  repeated message c = 1; -> jacy
+  int32 d = 2;
+}
+message izut {
+  bytes b = 1;
+  int32 c = 2;
+}
+message izur {
+  string b = 1;
+  string c = 2;
+  int32 d = 3;
+  string e = 4;
+  message f = 6; -> iyjq
+}
+message izku {
+  string c = 1;
+  string d = 2;
+  string e = 3;
+  message f = 4; -> izfq
+}
+message izom {
+  int32 c = 1;
+  message d = 2; -> ijoh
+}
+message izfq {
+  message c = 1; -> izfp
+  message d = 2; -> izfp
+  string e = 3;
+}
+message izgg {
+  oneof float oneof0 = 1;
+  oneof int32 oneof0 = 2;
+  oneof int32 oneof0 = 3;
+  oneof int32 oneof0 = 4;
+  oneof float oneof0 = 5;
+  enum d = 6;
+}
+message izbf {
+  repeated message b = 1; -> izbr
+}
+message izbp {
+  message c = 1; -> izmz
+  message d = 3; -> izbo
+  message e = 4; -> izbo
+  message f = 6; -> izmz
+  message g = 7; -> izfq
+}
+// izbd: no message info (enum or not a message)
+// izbl: no message info (enum or not a message)
+message izhv {
+  message c = 1; -> izmx
+  message d = 2; -> izhu
+  int32 h = 3;
+  message e = 4; -> izhu
+  repeated message g = 5; -> izgl
+  message f = 6; -> izgk
+  bool i = 7;
+}
+// izil: no message info (enum or not a message)
+// izhg: no message info (enum or not a message)
+message izgq {
+  message b = 1; -> izmx
+}
+message izhk {
+  string c = 1;
+  string d = 4;
+  message e = 6; -> izfq
+  message f = 7; -> izmz
+  int32 g = 8;
+  int32 h = 9;
+}
+message izir {
+  message b = 1; -> izmx
+  enum c = 2;
+}
+message izhb {
+  message b = 1; -> izmx
+  message c = 9; -> izfq
+}
+message izhn {
+  message c = 7; -> izmx
+  message d = 8; -> izfq
+  message e = 9; -> izgs
+}
+message izkl {
+  message c = 1; -> izkk
+  message d = 2; -> izkk
+  message e = 4; -> izmz
+  message f = 5; -> izmz
+  message g = 6; -> izmz
+  message h = 10; -> izfq
+}
+message izki {
+  repeated message b = 1; -> izkn
+  message c = 2; -> izkh
+  message d = 3; -> izkh
+}
+message izim {
+  message c = 2; -> izmx
+  message d = 3; -> izmz
+}
+message izgt {
+  message b = 2; -> izmx
+  message c = 3; -> izmz
+  message d = 8; -> izfq
+}
+// izhj: no message info (enum or not a message)
+message izhh {
+  message b = 1; -> izmz
+  message c = 4; -> izfq
+}
+message izha {
+  message c = 1; -> izmx
+  bool e = 4;
+  message d = 5; -> izmz
+  message f = 6; -> izfq
+  message g = 7; -> izmz
+  string h = 8;
+}
+message izgw {
+  message b = 3; -> izat
+}
+// izin: no message info (enum or not a message)
+message izkg {
+  repeated message b = 1; -> izkm
+  enum c = 5;
+}
+message izht {
+  message b = 1; -> izmz
+  repeated message g = 2; -> izhr
+  message c = 3; -> izmz
+  message d = 4; -> izmz
+  enum e = 5;
+  repeated message f = 6; -> izgl
+}
+message izjl {
+  repeated message c = 1; -> jsbp
+  int32 d = 2;
+  enum e = 4;
+  string f = 5;
+  string g = 6;
+}
+message izhz {
+  message c = 1; -> izfq
+  message d = 2; -> izmz
+  enum e = 3;
+  enum g = 4;
+  string f = 5;
+}
+message izgz {
+  repeated message b = 1; -> izgy
+}
+message izjr {
+  string b = 1;
+  map c = 2; -> jnirVar
+  map  = 3; -> jnirVar2
+  map d = 4; -> jnirVar
+  map  = 5; -> jnirVar2
+}
+message izje {
+  message b = 1; -> izmz
+  string c = 2;
+  string d = 3;
+}
+message izie {
+  message c = 1; -> izmx
+  message d = 2; -> izmp
+  message e = 5; -> izmz
+  message f = 6; -> izid
+  message g = 7; -> izid
+  message h = 8; -> izfq
+  message i = 9; -> izmz
+  message j = 10; -> izmz
+  enum k = 11;
+}
+message izhw {
+  enum c = 1;
+  message e = 2; -> izhv
+  enum f = 3;
+  message d = 4; -> izfq
+}
+message izea {
+  repeated message c = 1; -> izdy
+  message d = 2; -> izmz
+  message e = 3; -> izfq
+}
+message izhd {
+  message c = 1; -> izmz
+  message d = 2; -> izfq
+  enum e = 3;
+  message f = 4; -> iyzu
+  message g = 5; -> izom
+}
+message izjj {
+  message b = 2; -> izmz
+  message c = 3; -> izji
+}
+message izja {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> izmz
+  message f = 4; -> izmz
+  message h = 5; -> izmz
+  message j = 6; -> izmz
+  message k = 7; -> iyzu
+  message m = 8; -> izfq
+  message i = 9; -> izmz
+  message n = 10; -> izfq
+  message o = 11; -> izka
+  message l = 12; -> izjz
+  enum g = 13;
+}
+message izhf {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  enum e = 3;
+  message f = 4; -> iyzu
+  string h = 6;
+  enum i = 7;
+  enum g = 8;
+  message j = 9; -> izom
+  int32 k = 10;
+  int32 l = 11;
+}
+// izib: no message info (enum or not a message)
+message izik {
+  message b = 1; -> jsbp
+  message c = 2; -> iyzu
+  int32 d = 3;
+  int32 e = 4;
+}
+message izit {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> izfq
+}
+message izex {
+  enum b = 1;
+  repeated message c = 2; -> izew
+}
+message izhl {
+  message b = 1; -> izhv
+  int64 c = 2;
+}
+// izih: no message info (enum or not a message)
+message izjd {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+  message d = 3; -> izmz
+  message f = 5;
+}
+message izhm {
+  message c = 1; -> izfq
+  enum d = 2;
+  message e = 3; -> izmz
+  message f = 4; -> izmz
+}
+message izjn {
+  message c = 1; -> izmz
+  message d = 2; -> izjw
+  message e = 3; -> izmz
+  message f = 4; -> iyzu
+  message g = 5; -> izjx
+  message h = 6; -> izmx
+  message i = 7; -> izfq
+  message j = 8; -> iyzu
+  enum k = 9;
+  message l = 10; -> izjm
+}
+message izjh {
+  enum c = 1;
+  message e = 3; -> izmz
+  message f = 4; -> iyzu
+  bool g = 6;
+  message h = 7; -> izjf
+  message i = 8; -> izom
+  message j = 9; -> izfq
+  enum k = 10;
+  message d = 12; -> izmz
+  message l = 13; -> iyzu
+  int32 m = 14;
+  bool n = 15;
+  string o = 16;
+  int32 p = 17;
+  int32 q = 18;
+}
+message izis {
+  message b = 1; -> izmz
+  repeated message c = 2; -> iyzs
+}
+message izij {
+  message g = 1; -> izmz
+  message h = 2; -> izmz
+  oneof message oneof0 = 5; -> iznp
+  oneof message oneof1 = 6; -> iznp
+  oneof message oneof1 = 7; -> iznt
+  oneof message oneof1 = 8; -> iznu
+  oneof message oneof1 = 9; -> iznv
+  bool k = 10;
+  bool l = 11;
+  oneof message oneof1 = 12; -> iznn
+  repeated message i = 13; -> izgl
+  int32 j = 14;
+  bool m = 15;
+  message n = 16; -> izii
+  int32 o = 17;
+  oneof message oneof1 = 18; -> iznr
+  oneof message oneof1 = 19; -> izno
+}
+message izgv {
+  repeated message b = 1; -> izgu
+}
+message izdj {
+  repeated message b = 1; -> izdl
+  int32 c = 2;
+  int32 d = 3;
+  int32 e = 4;
+}
+// izho: no message info (enum or not a message)
+message izjp {
+  oneof message oneof0 = 5; -> izkf
+}
+message izgo {
+  message c = 1; -> izgm
+  message d = 2; -> izgm
+  bool e = 3;
+}
+message iziz {
+  repeated message b = 1; -> iziy
+}
+message izdq {
+  message d = 1; -> izmz
+  oneof message oneof0 = 2; -> izmz
+  oneof message oneof0 = 3; -> izec
+  message e = 4; -> izmz
+  repeated message f = 5; -> izbn
+  enum g = 6;
+}
+message izjc {
+  repeated message b = 1; -> izja
+}
+message izip {
+  message d = 2; -> izmz
+  message f = 3; -> izio
+  message c = 5; -> izfq
+  bool e = 6;
+}
+message izia {
+  message c = 1; -> izmz
+  message d = 2; -> izfq
+}
+message izhi {
+  message c = 1; -> izmz
+  repeated message d = 2; -> izgl
+  enum e = 3;
+}
+message izif {
+  message e = 1; -> izoo
+  message f = 2; -> izmz
+  message g = 3; -> izmz
+  message h = 4; -> izmz
+  message i = 5; -> izmz
+  enum j = 6;
+  bool k = 7;
+  enum l = 8;
+  oneof message oneof0 = 9; -> iznp
+  message m = 10; -> iyzu
+}
+message izjs {
+  enum c = 1;
+  message d = 2; -> izmz
+  message e = 3; -> izfq
+  enum f = 4;
+}
+message izjv {
+  message d = 1; -> izmz
+  oneof message oneof0 = 2; -> izjt
+  oneof message oneof0 = 3; -> izju
+}
+message izdt {
+  message c = 1; -> izmz
+  message d = 4; -> izdx
+  message e = 6; -> izdr
+  enum f = 7;
+  message g = 8;
+}
+message iziv {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> iziu
+  enum f = 4;
+  message g = 5; -> iyzu
+  int32 h = 6;
+}
+message izdx {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+  repeated message d = 4; -> izdv
+  repeated message e = 6; -> izdu
+  enum f = 8;
+}
+message izcq {
+  message c = 2; -> iyjq
+  message d = 3; -> iyjq
+}
+message izct {
+  repeated(packed) enum e = 1;
+  repeated(packed) enum f = 2;
+  message g = 3; -> izcm
+}
+message izcp {
+  enum b = 1;
+  string c = 2;
+  int32 d = 3;
+}
+message izck {
+  repeated message b = 1; -> izcj
+}
+message izoo {
+  message e = 1; -> izfq
+  oneof message oneof0 = 3; -> izoq
+  bool g = 4;
+  bool f = 5;
+  string h = 6;
+  oneof message oneof0 = 7; -> izop
+  oneof message oneof0 = 9; -> izor
+  message i = 10; -> izaf
+}
+message izoe {
+  repeated message b = 1; -> izod
+}
+message izof {
+  message c = 2; -> iyzu
+  message d = 3; -> izfq
+}
+message izda {
+  message c = 1; -> izmz
+}
+message izdd {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+  message d = 3; -> izfq
+  message f = 4; -> izgo
+  string g = 5;
+  int32 e = 6;
+  message h = 7; -> izcx
+}
+message izcc {
+  repeated(packed) int64 b = 1;
+  string c = 2;
+  int64 d = 3;
+  string e = 4;
+}
+message izaz {
+  oneof string oneof0 = 1;
+  oneof string oneof0 = 2;
+  oneof string oneof1 = 3;
+  oneof string oneof1 = 4;
+  string g = 5;
+  message h = 8; -> izfq
+}
+message izaf {
+  enum f = 1;
+  oneof string oneof0 = 2;
+  oneof string oneof0 = 3;
+  oneof message oneof0 = 4; -> izsa
+  oneof message oneof0 = 5; -> iyzw
+  oneof string oneof0 = 6;
+  oneof message oneof1 = 7; -> iyzu
+  oneof message oneof1 = 8; -> izan
+  oneof message oneof0 = 9; -> jshw
+  oneof message oneof1 = 10; -> iyzq
+  oneof int32 oneof0 = 11;
+  oneof message oneof0 = 12; -> izaq
+  oneof message oneof1 = 13; -> izac
+  oneof message oneof1 = 14; -> izal
+}
+message izab {
+  string b = 1;
+  string c = 2;
+}
+message izaa {
+  oneof message oneof0 = 1; -> iyzz
+}
+message izak {
+  enum b = 1;
+}
+message izap {
+  enum b = 2;
+}
+// jrzl: not in this dex
+message izai {
+  message c = 1; -> izmx
+  message d = 2; -> izah
+  message e = 3; -> izah
+  message f = 5; -> izfq
+}
+// iyzr: no message info (enum or not a message)
+// iyzv: no message info (enum or not a message)
+// izag: no message info (enum or not a message)
+// izad: no message info (enum or not a message)
+// iyzx: no message info (enum or not a message)
+// iyzy: no message info (enum or not a message)
+message jacy {
+  string b = 1;
+  string c = 2;
+}
+// ijoh: not in this dex
+message izfp {
+  message c = 1; -> jrrf
+  repeated message d = 2; -> izfu
+  repeated message e = 3; -> izfy
+}
+message izbr {
+  float e = 1;
+  message f = 2; -> izbg
+  oneof message oneof0 = 3; -> izbe
+  oneof message oneof0 = 4; -> izat
+  oneof message oneof0 = 5; -> izbi
+  oneof message oneof0 = 6; -> izbj
+  oneof message oneof0 = 7; -> izbk
+  enum g = 8;
+  message h = 10; -> iyzu
+  oneof message oneof0 = 11; -> izbc
+  message i = 12; -> izcx
+  oneof message oneof0 = 13; -> izbh
+  oneof message oneof0 = 14; -> izbg
+  message j = 16; -> izom
+}
+message izbo {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+}
+message izhu {
+  message b = 1; -> jrrf
+  message c = 2; -> jrrf
+}
+message izgl {
+  string c = 1;
+  message d = 2; -> iyzu
+}
+message izgk {
+  enum c = 1;
+  enum d = 2;
+  message e = 3; -> jrrf
+  message f = 4; -> jrrf
+}
+message izgs {
+  enum c = 1;
+  message d = 2; -> izmz
+  message e = 3; -> izgr
+}
+message izkk {
+  message b = 1; -> jrrf
+  message c = 3; -> jrrf
+  message d = 4; -> jrrf
+  message e = 5; -> jrrf
+  message f = 6; -> jrrf
+  message g = 7; -> jrrf
+  bool h = 8;
+  enum i = 9;
+}
+message izkn {
+  message b = 2; -> izmz
+  message c = 3; -> izmz
+  message d = 4; -> izmz
+  message e = 5; -> izmz
+  repeated message f = 6; -> izko
+  message g = 7; -> izmz
+  message h = 8; -> izmz
+  message i = 11; -> izkr
+  message j = 13; -> izfq
+}
+message izkh {
+  message b = 1; -> jrrf
+  message c = 9; -> jrrf
+  message d = 10; -> jrrf
+}
+message izat {
+  bool c = 2;
+  message d = 4; -> izaw
+}
+message izkm {
+  message c = 1; -> izmx
+  message g = 2; -> izhk
+  message h = 4; -> iyzu
+  message k = 5;
+  message f = 6; -> izmz
+  message j = 7; -> iyzu
+  message e = 8; -> izmz
+  message i = 9; -> izom
+  enum d = 11;
+}
+message izhr {
+  message b = 1; -> izhk
+  message c = 2; -> izmz
+  message d = 3; -> iyzu
+}
+message jsbp {
+  string b = 1;
+  string c = 2;
+}
+message izgy {
+  message b = 2; -> izgx
+  message c = 3; -> izgx
+  message d = 4; -> izmz
+}
+message izmp {
+  enum d = 1;
+  oneof int32 oneof0 = 3;
+  message e = 4; -> izmo
+  message f = 5; -> izmo
+  oneof message oneof0 = 6; -> izmn
+}
+message izid {
+  message b = 1; -> jrrf
+  message c = 2; -> jrrf
+  message d = 3; -> jrrf
+  message e = 4; -> jrrf
+  message f = 5; -> jrrf
+}
+message izdy {
+  message c = 1; -> izdl
+  float d = 2;
+}
+message izji {
+  message b = 1; -> jrrf
+  message c = 2; -> jrrf
+}
+message izka {
+  bool b = 1;
+}
+message izjz {
+  enum d = 1;
+  oneof string oneof0 = 2;
+  oneof message oneof0 = 3; -> iyzu
+}
+message izew {
+  oneof message oneof0 = 1; -> izfb
+  oneof message oneof0 = 2; -> izfa
+  enum e = 3;
+  message f = 4; -> izeu
+  enum g = 5;
+  enum h = 6;
+  int64 i = 7;
+  oneof message oneof0 = 8; -> izen
+}
+message izjw {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  message e = 3; -> iyzu
+}
+message izjx {
+  message c = 1; -> izmx
+  message d = 2; -> izjw
+  repeated message e = 3; -> izjn
+}
+message izjm {
+  oneof int64 oneof0 = 1;
+}
+message izjf {
+  string b = 1;
+  string c = 2;
+  bool d = 3;
+  bool e = 4;
+}
+message iyzs {
+  message b = 1; -> izmz
+  message c = 2; -> izfq
+  message d = 3; -> iyzu
+}
+message iznp {
+  message c = 1; -> izfq
+  enum d = 3;
+}
+message iznt {
+  enum b = 1;
+}
+message iznu {
+  message c = 1; -> izmz
+}
+message iznv {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  enum e = 3;
+  bool f = 4;
+}
+message iznn {
+  message c = 3; -> izas
+}
+message izii {
+  message b = 1; -> izmz
+  message c = 2; -> iyzu
+  message d = 3; -> izfq
+  enum e = 4;
+}
+message iznr {
+  int32 b = 1;
+  int32 c = 2;
+  int32 d = 3;
+}
+message izno {
+  message b = 1; -> izmz
+}
+message izgu {
+  message b = 2; -> iyzu
+}
+message izkf {
+  oneof message oneof0 = 1; -> izkc
+  oneof message oneof0 = 2; -> izkd
+  oneof message oneof0 = 3; -> izke
+  oneof message oneof0 = 4; -> jneu
+  message e = 5; -> izmz
+  message f = 6; -> izmz
+  repeated message g = 7; -> izgl
+}
+message izgm {
+  message c = 1; -> izmz
+  bool d = 2;
+  enum e = 3;
+  message g = 5; -> iyzu
+  message h = 6; -> izom
+  message f = 7; -> izfq
+}
+message iziy {
+  repeated message c = 1; -> iznc
+  message d = 2; -> izmz
+  message e = 3; -> izmz
+  repeated message f = 4; -> izix
+  message g = 5; -> iznz
+  enum h = 6;
+  message i = 7; -> iyzu
+}
+message izec {
+  message b = 1; -> izeb
+  message c = 2; -> izeb
+  message d = 3; -> izfq
+}
+message izio {
+  message b = 1; -> izmz
+  repeated message c = 2; -> izgl
+}
+message izjt {
+  message b = 1; -> izoo
+}
+message izju {
+  message b = 1; -> izfq
+}
+message izdr {
+  message b = 1; -> izmz
+  message c = 2; -> iyzu
+  message d = 3; -> izfq
+}
+message iziu {
+  repeated message b = 1; -> izfq
+  int32 c = 2;
+  enum d = 3;
+}
+message izdv {
+  message b = 1; -> izkt
+}
+message izdu {
+  message b = 1; -> izdw
+}
+message izcm {
+  enum b = 1;
+}
+message izcj {
+  enum b = 1;
+  string d = 3;
+  enum c = 4;
+}
+// izoq: no message info (enum or not a message)
+message izop {
+  message c = 1; -> izmz
+  message d = 2; -> jrrf
+}
+message izor {
+  message c = 1; -> izmz
+  message d = 2; -> jrrf
+  message e = 3; -> izmz
+  message f = 4; -> jrrf
+}
+message izod {
+  message c = 1; -> izmz
+  message d = 2; -> iyzu
+  message e = 3; -> izfq
+  enum f = 4;
+}
+message izsa {
+  oneof message oneof0 = 1; -> izrw
+  oneof message oneof0 = 2; -> izsb
+  oneof message oneof0 = 3; -> izrr
+}
+message iyzw {
+  oneof message oneof0 = 1; -> jssq
+  oneof int64 oneof0 = 2;
+}
+message izan {
+  message c = 1; -> iyzu
+  string d = 2;
+  string e = 3;
+  string f = 4;
+  repeated(packed) enum g = 5;
+}
+// jshw: not in this dex
+message iyzq {
+  message c = 1; -> iyjs
+  bool d = 2;
+}
+message izaq {
+  int32 b = 1;
+}
+message izac {
+  string b = 1;
+  bytes c = 3;
+  message d = 4; -> iyzu
+}
+// izal: no message info (enum or not a message)
+message iyzz {
+  string b = 1;
+  string c = 2;
+  string d = 3;
+}
+message izah {
+  message c = 1; -> izmz
+  message d = 2; -> iyzu
+}
+message izfu {
+  oneof message oneof0 = 1; -> jrrf
+  int32 f = 2;
+  oneof enum oneof1 = 3;
+  oneof int32 oneof1 = 4;
+  oneof enum oneof0 = 5;
+  oneof enum oneof1 = 6;
+  message g = 7; -> izfm
+}
+message izfy {
+  int32 e = 1;
+  oneof string oneof0 = 2;
+  oneof string oneof0 = 3;
+  oneof string oneof0 = 7;
+  message f = 8; -> izfv
+  enum g = 9;
+  message h = 10; -> izfm
+}
+message izbg {
+  message c = 1; -> izmx
+}
+message izbe {
+  string c = 1;
+  string d = 2;
+  message e = 3; -> izfq
+}
+// izbi: no message info (enum or not a message)
+// izbj: no message info (enum or not a message)
+message izbk {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+  message d = 3; -> izmx
+}
+message izbc {
+  message b = 1; -> izmz
+  enum c = 2;
+  enum d = 3;
+  enum e = 4;
+}
+message izbh {
+  enum b = 1;
+  message c = 2; -> izmx
+}
+message izgr {
+  message c = 1; -> jrrf
+  message d = 2; -> jrrf
+}
+message izko {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+}
+message izkr {
+  message b = 1; -> izkq
+  message c = 2; -> izkq
+  enum d = 3;
+}
+message izaw {
+  repeated(packed) enum c = 1;
+}
+message izgx {
+  message b = 1; -> jrrf
+  message c = 2; -> jrrf
+}
+message izmo {
+  message b = 1; -> jrrf
+}
+message izmn {
+  int32 b = 1;
+  int32 c = 2;
+  enum d = 3;
+  enum e = 4;
+}
+message izfb {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  bool e = 3;
+}
+// izfa: no message info (enum or not a message)
+message izeu {
+  message c = 1; -> izer
+  message d = 2; -> izet
+  message e = 3; -> izeq
+  message f = 4; -> izep
+}
+message izen {
+  message c = 1; -> iyjs
+}
+message izas {
+  message c = 1; -> izmz
+  enum d = 2;
+}
+message izkc {
+  message b = 1; -> izas
+}
+message izkd {
+  message c = 1; -> izoo
+}
+message izke {
+  message c = 1; -> izfq
+  message d = 2; -> izmz
+  enum e = 3;
+}
+// jneu: no message info (enum or not a message)
+message iznc {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+  enum e = 3;
+}
+message izix {
+  message c = 1; -> izmz
+  message d = 2; -> izmz
+}
+message iznz {
+  message c = 1; -> izmz
+  message d = 2; -> iyzu
+}
+message izeb {
+  message b = 1; -> izmz
+  message c = 2; -> izmz
+}
+// izkt: no message info (enum or not a message)
+message izdw {
+  string b = 1;
+  message c = 2; -> izmz
+}
+message izrw {
+  enum c = 2;
+}
+message izsb {
+  string c = 1;
+}
+message izrr {
+  bytes c = 1;
+}
+// jssq: not in this dex
+message izfm {
+  int32 b = 1;
+}
+message izfv {
+  bool b = 1;
+}
+message izkq {
+  message b = 2; -> jrrf
+  message c = 3; -> jrrf
+  message d = 4; -> jrrf
+}
+message izer {
+  message c = 1; -> izmz
+}
+message izet {
+  enum b = 1;
+  message c = 2; -> izmz
+}
+message izeq {
+  int64 b = 1;
+  int64 c = 2;
+  message d = 3; -> izmz
+}
+message izep {
+  int64 c = 1;
+  int64 d = 2;
+  message e = 3; -> izmz
+  message f = 4; -> izmz
+}

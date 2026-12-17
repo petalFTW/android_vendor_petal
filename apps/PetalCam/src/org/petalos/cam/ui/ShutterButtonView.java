@@ -58,6 +58,11 @@ public class ShutterButtonView extends View {
     private boolean mVideoMode;
     private boolean mRecording;
     private boolean mEnabled = true;
+    // a photo is still developing: grey spinner inside the white core
+    private boolean mBusy;
+    private long mBusySince;
+    private final Paint mBusyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mBusyRect = new RectF();
     private float mDensity;
 
     private long mLastFrame;
@@ -99,6 +104,16 @@ public class ShutterButtonView extends View {
             mMorph.set(recording ? 1f : 0f);
             startTicking();
         }
+    }
+
+    /** Shows a grey spinner inside the button while photos finish in the background. */
+    public void setBusy(boolean busy) {
+        if (mBusy == busy) {
+            return;
+        }
+        mBusy = busy;
+        mBusySince = SystemClock.uptimeMillis();
+        invalidate();
     }
 
     public void setShutterEnabled(boolean enabled) {
@@ -219,6 +234,22 @@ public class ShutterButtonView extends View {
         mCore.setColor(mRecording ? 0xFFFF4D6D : 0xFFFFFFFF);
         mCoreRect.set(cx - half, cy - half, cx + half, cy + half);
         canvas.drawRoundRect(mCoreRect, corner, corner, mCore);
+
+        if (mBusy && !mVideoMode && !mRecording) {
+            float r = coreR * 0.42f * safePress;
+            mBusyPaint.setStyle(Paint.Style.STROKE);
+            mBusyPaint.setStrokeCap(Paint.Cap.ROUND);
+            mBusyPaint.setStrokeWidth(3.5f * mDensity);
+            mBusyRect.set(cx - r, cy - r, cx + r, cy + r);
+            mBusyPaint.setColor(0x26000000);
+            canvas.drawOval(mBusyRect, mBusyPaint);
+            float t = (SystemClock.uptimeMillis() - mBusySince) / 1000f;
+            float start = (t * 320f) % 360f - 90f;
+            float sweep = 70f + 110f * (0.5f + 0.5f * (float) Math.sin(t * 3.4f));
+            mBusyPaint.setColor(0xFF8E8E96);
+            canvas.drawArc(mBusyRect, start, sweep, false, mBusyPaint);
+            postInvalidateOnAnimation();
+        }
 
         // Recording pulse halo.
         if (mRecording) {

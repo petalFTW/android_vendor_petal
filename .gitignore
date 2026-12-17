@@ -17,5 +17,5 @@ docs/
 
 *.md
 
-# own repo (manifest project), not ours to track here
-/apps/PetalAssistant/
+# experimental apps
+/apps/PetalDrop

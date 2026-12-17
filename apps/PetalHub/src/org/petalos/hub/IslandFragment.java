@@ -65,10 +65,30 @@ public class IslandFragment extends PetalPreferenceFragment {
             return true;
         });
 
+        // halo by default, systemui flips gravity live off this key
+        ListPreference layout = findPreference("petal_statusbar_layout");
+        layout.setValue(Integer.toString(getInt("petal_statusbar_layout", 1) == 0 ? 0 : 1));
+        layout.setSummaryProvider(p -> getString("0".equals(((ListPreference) p).getValue())
+                ? R.string.statusbar_layout_classic_summary : R.string.statusbar_layout_halo_summary));
+        layout.setOnPreferenceChangeListener((pref, newValue) -> {
+            putInt("petal_statusbar_layout", Integer.parseInt((String) newValue));
+            return true;
+        });
+
+        // plays on the doze screen when plugged in, aod on or off
+        ListPreference chargeAnim = findPreference("petal_charge_anim");
+        int anim = getSecureInt("petal_charge_anim", 0);
+        chargeAnim.setValue(Integer.toString(anim == 1 ? 1 : 0));
+        chargeAnim.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
+        chargeAnim.setOnPreferenceChangeListener((pref, newValue) -> {
+            putSecureInt("petal_charge_anim", Integer.parseInt((String) newValue));
+            return true;
+        });
+
         ListPreference style = findPreference(PetalConfig.KEY_NOTIFICATION_STYLE);
         int selected = getSecureInt(PetalConfig.KEY_NOTIFICATION_STYLE,
                 PetalConfig.DEFAULT_NOTIFICATION_STYLE);
-        style.setValue(Integer.toString(selected >= 0 && selected <= 2
+        style.setValue(Integer.toString(selected >= 0 && selected <= 3
                 ? selected : PetalConfig.DEFAULT_NOTIFICATION_STYLE));
         style.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
         glass.setEnabled("0".equals(style.getValue()));

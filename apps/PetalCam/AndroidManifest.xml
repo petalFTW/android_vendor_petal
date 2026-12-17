@@ -68,6 +68,12 @@
         </activity>
 
         <activity
+            android:name=".settings.GuideActivity"
+            android:exported="false"
+            android:label="@string/settings_guide"
+            android:theme="@style/Theme.PetalCam.Settings" />
+
+        <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"

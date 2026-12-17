@@ -70,6 +70,12 @@ public class ModeSelectorView extends View {
 
     private OnModeSelectedListener mListener;
 
+    // fitted to the width so every mode stays fully on screen
+    private float mPad;
+    private float mGap;
+    private float mBaseTextPx;
+    private final Paint mFade = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     public ModeSelectorView(Context context) {
         this(context, null);
     }
@@ -80,8 +86,13 @@ public class ModeSelectorView extends View {
         mText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         mText.setLetterSpacing(0.06f);
         mText.setTextAlign(Paint.Align.CENTER);
-        mText.setTextSize(11.5f * getResources().getDisplayMetrics().scaledDensity);
+        mBaseTextPx = 11.5f * getResources().getDisplayMetrics().scaledDensity;
+        mText.setTextSize(mBaseTextPx);
         mFill.setStyle(Paint.Style.FILL);
+        mPad = 18f * mDensity;
+        mGap = 8f * mDensity;
+        mFade.setXfermode(new android.graphics.PorterDuffXfermode(
+                android.graphics.PorterDuff.Mode.DST_OUT));
     }
 
     public void setOnModeSelectedListener(OnModeSelectedListener l) {
@@ -100,6 +111,7 @@ public class ModeSelectorView extends View {
         }
         mModes.clear();
         mModes.addAll(modes);
+        fitToWidth();
         if (mSelected < 0 || mSelected >= mModes.size()) {
             mSelected = 0;
         }
@@ -183,11 +195,42 @@ public class ModeSelectorView extends View {
     // ---- live geometry --------------------------------------------------
 
     private float gap() {
-        return 8f * mDensity;
+        return mGap;
     }
 
     private float chipWidth(int i) {
-        return mText.measureText(mModes.get(i)) + 18f * mDensity;
+        return mText.measureText(mModes.get(i)) + mPad;
+    }
+
+    /**
+     * Room kept free at both ends: the press squish scales a chip up 16% and
+     * the blob stretches 10dp while it travels, neither may touch the edge.
+     */
+    private float edgeInset() {
+        return 12f * mDensity;
+    }
+
+    /** Tighten padding, then spacing, then text, until the whole strip fits. */
+    private void fitToWidth() {
+        float avail = getWidth() - 2f * edgeInset();
+        if (avail <= 0f || mModes.isEmpty()) {
+            return;
+        }
+        mText.setTextSize(mBaseTextPx);
+        mPad = 18f * mDensity;
+        mGap = 8f * mDensity;
+        float minPad = 10f * mDensity;
+        float minGap = 2f * mDensity;
+        while (contentWidth() > avail && mPad > minPad) {
+            mPad = Math.max(minPad, mPad - mDensity);
+        }
+        while (contentWidth() > avail && mGap > minGap) {
+            mGap = Math.max(minGap, mGap - mDensity);
+        }
+        float minText = 9f * getResources().getDisplayMetrics().density;
+        while (contentWidth() > avail && mText.getTextSize() > minText) {
+            mText.setTextSize(mText.getTextSize() - 0.25f * mDensity);
+        }
     }
 
     private float chipLeft(int i) {
@@ -211,22 +254,26 @@ public class ModeSelectorView extends View {
     }
 
     private float maxScroll() {
-        return Math.max(0f, contentWidth() - getWidth());
+        return Math.max(0f, contentWidth() - usable());
+    }
+
+    private float usable() {
+        return Math.max(1f, getWidth() - 2f * edgeInset());
     }
 
     // chips are centred in a match_parent view, so screen->content needs this
     private float leftOffset() {
         float cw = contentWidth();
-        return cw <= getWidth() ? (getWidth() - cw) / 2f : 0f;
+        return cw <= usable() ? (getWidth() - cw) / 2f : edgeInset();
     }
 
     private float scrollFor(int index) {
         float cw = contentWidth();
-        if (cw <= getWidth()) {
+        if (cw <= usable()) {
             return 0f;
         }
-        float target = centerOf(index) - getWidth() / 2f;
-        return Math.max(0f, Math.min(target, cw - getWidth()));
+        float target = centerOf(index) - usable() / 2f;
+        return Math.max(0f, Math.min(target, cw - usable()));
     }
 
     private static float clamp(float v, float min, float max) {
@@ -244,6 +291,8 @@ public class ModeSelectorView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        fitToWidth();
+        snapBlob(mSelected);
         mScroll.snap(scrollFor(mSelected));
         invalidate();
     }
@@ -393,8 +442,12 @@ public class ModeSelectorView extends View {
 
         final float viewW = getWidth();
         final float cw = contentWidth();
-        final float leftOffset = cw <= viewW ? (viewW - cw) / 2f : 0f;
-        final float scroll = clamp(mScroll.value, 0f, Math.max(0f, cw - viewW));
+        final boolean overflow = cw > usable();
+        final float leftOffset = leftOffset();
+        final float scroll = clamp(mScroll.value, 0f, maxScroll());
+        // only when even the smallest text can't fit (huge system font): fade
+        // the ends out instead of chopping a label in half
+        int layer = overflow ? canvas.saveLayer(0, 0, viewW, getHeight(), null) : -1;
 
         final float h = getHeight();
         final float cy = h / 2f;
@@ -444,6 +497,16 @@ public class ModeSelectorView extends View {
             canvas.drawText(mModes.get(i), (left + right) / 2f,
                     cy - (mText.ascent() + mText.descent()) / 2f, mText);
             canvas.restoreToCount(save);
+        }
+        if (layer >= 0) {
+            float f = 28f * mDensity;
+            mFade.setShader(new android.graphics.LinearGradient(0, 0, f, 0,
+                    0xFF000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, f, getHeight(), mFade);
+            mFade.setShader(new android.graphics.LinearGradient(viewW - f, 0, viewW, 0,
+                    0x00000000, 0xFF000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(viewW - f, 0, viewW, getHeight(), mFade);
+            canvas.restoreToCount(layer);
         }
     }
 }

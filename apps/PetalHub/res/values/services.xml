@@ -9,7 +9,10 @@
     <string name="services_microg_steps">Apply to restore the shared placeholders, then install official microG Services and microG Companion. Enable device registration and Cloud Messaging in microG Settings, and allow unrestricted battery use for microG Services. Reboot after setup. GsfProxy is optional for legacy C2DM apps; on Android 16 its old target SDK requires an ADB install with --bypass-low-target-sdk-block.</string>
     <string name="services_microg_petal_steps">Apply to restore the shared placeholders, then install petal microG Services and its matching Companion from this ROM. It\'s signed for petalOS, so RCS chats in Google Messages and Wallet work. It\'s updated less often than official microG. Enable device registration and Cloud Messaging in microG Settings, then reboot.</string>
     <string name="services_apply_title">Apply selected provider</string>
-    <string name="services_apply_summary">Removes the current provider updates and their app data before switching. Google is installed from the ROM bundle; microG is downloaded manually.</string>
+    <string name="services_apply_summary">Switching removes the current provider updates and their app data. Google Play and petal microG are bundled. Official microG is a separate download.</string>
+    <string name="services_reinstall_google">Reinstall bundled Google Play</string>
+    <string name="services_reinstall_google_summary">Restore the versions of Play services and Play Store supplied with petalOS.</string>
+    <string name="services_reinstall_google_warning">This clears the local data for Play services and Play Store. Make sure you can sign back in to your Google accounts before continuing.</string>
     <string name="services_bundle_missing">The Google provider bundle is missing from this ROM</string>
     <string name="services_google_installed">Bundled Google Play services and Play Store installed</string>
     <string name="services_microg_ready">Placeholders restored. Install microG from the official downloads page.</string>
@@ -22,6 +25,8 @@
     <string name="services_microg_petal_summary">Our build, signed for petalOS, with RCS chats in Google Messages and Wallet support. Installed from the ROM, updated less often.</string>
     <string name="services_microg_pick">Use this</string>
     <string name="services_install_failed">Provider setup failed: %1$s</string>
+    <string name="services_remove_failed">Could not remove updates for %1$s: %2$s</string>
+    <string name="services_setup_failed">Could not set up the provider</string>
     <string name="services_placeholder">Shared setup placeholder · no provider installed</string>
     <string name="services_already_active">This provider is already installed; its apps and data were kept</string>
     <string name="services_microg_download">Official microG downloads</string>

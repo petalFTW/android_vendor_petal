@@ -1,0 +1,10 @@
+# petalOS Surge Core bits only init can do, /dev/cpuset is r-x even for its owner
+on boot
+    # pin cpuset for top app ui threads, system_server writes cpus from the real topology
+    mkdir /dev/cpuset/surge-boost 0775 system system
+    write /dev/cpuset/surge-boost/mems 0
+    chown system system /dev/cpuset/surge-boost/cpus
+    chown system system /dev/cpuset/surge-boost/tasks
+    chmod 0664 /dev/cpuset/surge-boost/tasks
+    # heavy scenes throttle background cpu share, root:root 644 out of the box
+    chown system system /dev/cpuctl/background/cpu.shares

@@ -8,7 +8,72 @@
 
     <PreferenceCategory
         android:layout="@layout/preference_petal_category"
-        android:title="@string/settings_capture_title">
+        android:title="@string/settings_help_title">
+
+        <Preference
+            android:key="user_guide"
+            android:title="@string/settings_guide"
+            android:summary="@string/settings_guide_summary" />
+
+        <Preference
+            android:key="camera_info"
+            android:title="@string/settings_camera_info"
+            android:summary="@string/settings_camera_info_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_petal_category"
+        android:title="@string/settings_image_title">
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="auto_night"
+            android:defaultValue="true"
+            android:title="@string/auto_night"
+            android:summary="@string/auto_night_summary" />
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="photo_raw_stack_v41"
+            android:defaultValue="false"
+            android:title="@string/photo_raw_engine"
+            android:summary="@string/photo_raw_engine_summary" />
+
+
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="raw_capture"
+            android:defaultValue="false"
+            android:title="@string/settings_raw"
+            android:summary="@string/settings_raw_summary" />
+
+        <ListPreference
+            android:key="resolution_mode"
+            android:defaultValue="auto"
+            android:title="@string/settings_res_mode"
+            android:entries="@array/res_mode_entries"
+            android:entryValues="@array/res_mode_values"
+            android:summary="%s" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="detail_merge"
+            android:defaultValue="true"
+            android:title="@string/settings_detail_merge"
+            android:summary="@string/settings_detail_merge_summary" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="super_res"
+            android:defaultValue="true"
+            android:title="@string/settings_super_res"
+            android:summary="@string/settings_super_res_summary" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="steady_shot"
+            android:defaultValue="true"
+            android:title="@string/settings_steady"
+            android:summary="@string/settings_steady_summary" />
 
         <ListPreference
             android:key="photo_quality"
@@ -18,6 +83,25 @@
             android:entryValues="@array/photo_quality_values"
             android:summary="%s" />
 
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="oem_hdr"
+            android:defaultValue="true"
+            android:title="@string/settings_hdr"
+            android:summary="@string/settings_hdr_summary" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="petal_night"
+            android:defaultValue="true"
+            android:title="@string/settings_petal_night"
+            android:summary="@string/settings_petal_night_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_petal_category"
+        android:title="@string/settings_video_title">
+
         <ListPreference
             android:key="video_quality"
             android:defaultValue="fhd"
@@ -25,6 +109,41 @@
             android:entries="@array/video_quality_entries"
             android:entryValues="@array/video_quality_values"
             android:summary="%s" />
+
+        <ListPreference
+            android:key="video_fps"
+            android:defaultValue="30"
+            android:title="@string/settings_video_fps"
+            android:entries="@array/video_fps_entries"
+            android:entryValues="@array/video_fps_values"
+            android:summary="%s" />
+
+        <ListPreference
+            android:key="video_bitrate"
+            android:defaultValue="high"
+            android:title="@string/settings_video_bitrate"
+            android:entries="@array/video_bitrate_entries"
+            android:entryValues="@array/video_bitrate_values"
+            android:summary="%s" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="video_hdr"
+            android:defaultValue="false"
+            android:title="@string/settings_video_hdr"
+            android:summary="@string/settings_video_hdr_summary" />
+
+        <SwitchPreference
+            android:layout="@layout/preference_petal_switch"
+            android:key="video_stabilization"
+            android:defaultValue="true"
+            android:title="@string/settings_video_stab"
+            android:summary="@string/settings_video_stab_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_petal_category"
+        android:title="@string/settings_general_title">
 
         <SwitchPreference
             android:layout="@layout/preference_petal_switch"

@@ -35,6 +35,7 @@ public final class PetalConfig {
     public static final int NOTIFICATION_STYLE_EXISTING = 0;
     public static final int NOTIFICATION_STYLE_ISLAND_GLASS = 1;
     public static final int NOTIFICATION_STYLE_PETAL_SILK = 2;
+    public static final int NOTIFICATION_STYLE_LIQUID = 3;
     public static final int DEFAULT_NOTIFICATION_STYLE = NOTIFICATION_STYLE_PETAL_SILK;
 
     private PetalConfig() {}

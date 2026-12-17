@@ -14,6 +14,8 @@
 -keep class androidx.camera.extensions.impl.** { *; }
 -dontwarn androidx.camera.extensions.impl.**
 
+-keep class org.petalos.cam.capture.raw.NativeHdr { *; }
+
 # TF Lite JNI pokes these by name.
 -keep class org.tensorflow.lite.** { *; }
 -dontwarn org.tensorflow.lite.**

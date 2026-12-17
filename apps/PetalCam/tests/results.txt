@@ -1,0 +1,25 @@
+Orange 208 107 70
+Colour and transition passed
+amplitude 5.50 profile 0 frames 1 merged 1 rms 11.23
+amplitude 4.92 profile 0 frames 4 merged 4 rms 6.98
+amplitude 5.50 profile 1 frames 1 merged 1 rms 11.23
+amplitude 4.92 profile 1 frames 4 merged 4 rms 6.98
+picked 0 scores 1.82008e-05 8.41858e-06
+finish passed
+linear 0.08 old 80 new 80
+linear 0.18 old 118 new 118
+linear 0.50 old 188 new 178
+linear 1.00 old 238 new 208
+linear 2.00 old 254 new 227
+linear 4.00 old 255 new 238
+edge 75 -> 79
+profile 0 frames 1 merged 1 rms 9.66
+profile 0 frames 4 merged 4 rms 4.93
+profile 1 frames 1 merged 1 rms 9.66
+profile 1 frames 4 merged 4 rms 4.93
+picked 0 scores 1.82008e-05 8.41858e-06
+Preview tone passed
+render 518x386 night=0 passed
+render 259x193 night=0 passed
+render 518x386 night=1 passed
+render 259x193 night=1 passed

@@ -10,5 +10,6 @@
         <attr name="petalGlassRimTop" format="color" />
         <attr name="petalGlassRimBottom" format="color" />
         <attr name="petalGlassGrain" format="integer" />
+        <attr name="petalFrosted" format="boolean" />
     </declare-styleable>
 </resources>

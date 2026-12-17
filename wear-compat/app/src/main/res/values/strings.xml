@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="app_name">Watch</string>
+    <string name="title">Watch</string>
+    <string name="subtitle_none">Run Wear OS apps on this phone.</string>
+    <string name="subtitle_ready">Your phone is also your watch.</string>
+    <string name="setup_title">Set up your watch</string>
+    <string name="setup_body">Wear OS apps run in a separate watch space on this phone. When an app\'s phone half is installed too, the two talk to each other like a paired watch.</string>
+    <string name="setup_action">Set up watch</string>
+    <string name="setting_up">Setting up your watch…</string>
+    <string name="apps_title">Watch apps</string>
+    <string name="empty_title">No watch apps yet</string>
+    <string name="empty_body">Add the Wear OS version of an app. If its phone app is installed, they connect automatically.</string>
+    <string name="add_action">Add watch app</string>
+    <string name="preparing">Preparing the app for your watch…</string>
+    <string name="installed">%1$s is on your watch.</string>
+    <string name="installed_paired">%1$s is on your watch and connected to its phone app.</string>
+    <string name="removed">%1$s was removed from your watch.</string>
+    <string name="remove_title">Remove %1$s from your watch?</string>
+    <string name="remove_action">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="account_action">Use a phone Google account on the watch</string>
+    <string name="account_busy">Adding the account to your watch…</string>
+    <string name="account_done">%1$s is now signed in on your watch.</string>
+    <string name="account_failed">Couldn\'t add the account: %1$s</string>
+    <string name="remove_watch">Remove watch</string>
+    <string name="remove_watch_title">Remove your watch?</string>
+    <string name="remove_watch_body">All watch apps and their data are deleted. Phone apps aren\'t affected.</string>
+    <string name="watch_removed">Watch removed.</string>
+    <string name="open_failed">Couldn\'t open %1$s.</string>
+</resources>

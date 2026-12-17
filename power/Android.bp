@@ -14,8 +14,8 @@
 // limitations under the License.
 //
 
-// Stateful petalOS idle policy. Preserves and restores per-app state and never
-// changes the device-wide location mode.
+// petalOS Surge Core, idle side. remembers + restores per-app state, never
+// touches the device-wide location mode
 android_app {
     name: "PetalPower",
 
@@ -28,4 +28,13 @@ android_app {
     system_ext_specific: true,
     privileged: true,
     privapp_allowlist: "org.petalos.power.xml",
+    required: ["petal_surge_core.rc"],
+}
+
+// surge core cgroup setup, rides along with the app so it ships wherever PetalPower does
+prebuilt_etc {
+    name: "petal_surge_core.rc",
+    src: "surge_core.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
 }

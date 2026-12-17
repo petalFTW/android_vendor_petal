@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="probe_hce_description">Synthetic NFC routing probe</string>
+    <!-- static capability, advertised without any addLocalCapability call -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>petal_probe</item>
+    </string-array>
+</resources>

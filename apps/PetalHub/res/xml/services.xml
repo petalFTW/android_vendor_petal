@@ -9,6 +9,9 @@
         android:title="@string/services_setup_title" />
     <Preference android:key="services_apply_provider" android:title="@string/services_apply_title"
         android:summary="@string/services_apply_summary" />
+    <Preference android:key="services_reinstall_google"
+        android:title="@string/services_reinstall_google"
+        android:summary="@string/services_reinstall_google_summary" />
     <Preference android:key="services_microg_download" android:title="@string/services_microg_download" />
     <Preference android:key="services_google_guide" android:title="@string/services_google_guide" />
     <Preference android:key="services_gmscompat" android:title="@string/services_gmscompat" />
