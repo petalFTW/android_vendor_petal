@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.petalos.cellprobe">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <application android:testOnly="true" android:allowBackup="false" android:label="Cell probe" />
+    <instrumentation android:name="org.petalos.cellprobe.Probe" android:targetPackage="org.petalos.cellprobe" />
+</manifest>
